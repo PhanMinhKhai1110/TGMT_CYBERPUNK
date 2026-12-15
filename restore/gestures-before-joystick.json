@@ -1,0 +1,17 @@
+{
+  "left": 5.0,
+  "dead": 0.044,
+  "right": 1.0,
+  "hold": 0.14,
+  "motion": 0.82,
+  "timeout": 2.4,
+  "smooth": 0.35,
+  "angle": 135,
+  "gap": 0.18,
+  "thumb": 0.68,
+  "pinch": 0.31,
+  "cx": 0.14320937149664936,
+  "cy": 0.7374699746861177,
+  "feedback": true,
+  "debug": false
+}

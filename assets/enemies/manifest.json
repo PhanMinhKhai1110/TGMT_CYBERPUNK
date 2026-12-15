@@ -1,0 +1,30 @@
+{
+  "sprite_size": [
+    48,
+    48
+  ],
+  "directions": [
+    "down",
+    "up",
+    "left",
+    "right"
+  ],
+  "frames_per_direction": 3,
+  "animation_type": "vertical bob prototype",
+  "enemies": [
+    "01_Sentinel",
+    "02_Runner",
+    "03_Titan",
+    "04_Scout_Drone",
+    "05_Bomber",
+    "06_Laser_Turret",
+    "07_Launcher",
+    "08_Phantom",
+    "09_Repair_Unit",
+    "10_Executioner"
+  ],
+  "sheet_size": [
+    144,
+    192
+  ]
+}

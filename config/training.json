@@ -1,0 +1,9 @@
+﻿{
+  "robot_health_fraction": 0.2,
+  "robots": 3,
+  "max_robots": 5,
+  "rotation_degrees_per_second": 14,
+  "neutral_seconds": 0.20,
+  "required_successes": 3,
+  "suggest_calibration_after": 3
+}

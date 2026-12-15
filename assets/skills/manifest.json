@@ -1,0 +1,148 @@
+{
+  "00_Energy_Blast": {
+    "icon": "icons/00_Energy_Blast.png",
+    "effect": "effects/00_Energy_Blast.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "01_Energy_Shield": {
+    "icon": "icons/01_Energy_Shield.png",
+    "effect": "effects/01_Energy_Shield.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "02_Laser_Shot": {
+    "icon": "icons/02_Laser_Shot.png",
+    "effect": "effects/02_Laser_Shot.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "03_Shock_Pulse": {
+    "icon": "icons/03_Shock_Pulse.png",
+    "effect": "effects/03_Shock_Pulse.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "04_Chain_Lightning": {
+    "icon": "icons/04_Chain_Lightning.png",
+    "effect": "effects/04_Chain_Lightning.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "05_Gravity_Pull": {
+    "icon": "icons/05_Gravity_Pull.png",
+    "effect": "effects/05_Gravity_Pull.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "06_Plasma_Slash": {
+    "icon": "icons/06_Plasma_Slash.png",
+    "effect": "effects/06_Plasma_Slash.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "07_System_Override": {
+    "icon": "icons/07_System_Override.png",
+    "effect": "effects/07_System_Override.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "08_Black_Hole": {
+    "icon": "icons/08_Black_Hole.png",
+    "effect": "effects/08_Black_Hole.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "09_EMP_Overload": {
+    "icon": "icons/09_EMP_Overload.png",
+    "effect": "effects/09_EMP_Overload.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "10_Reflect_Shield": {
+    "icon": "icons/10_Reflect_Shield.png",
+    "effect": "effects/10_Reflect_Shield.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "11_Time_Freeze": {
+    "icon": "icons/11_Time_Freeze.png",
+    "effect": "effects/11_Time_Freeze.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center",
+    "status": "status/Frozen_Snowflake.png",
+    "ground": "status/Ice_Ground.png"
+  },
+  "12_Thunder_Storm": {
+    "icon": "icons/12_Thunder_Storm.png",
+    "effect": "effects/12_Thunder_Storm.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "13_Orbital_Strike": {
+    "icon": "icons/13_Orbital_Strike.png",
+    "effect": "effects/13_Orbital_Strike.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "14_AI_Corruption": {
+    "icon": "icons/14_AI_Corruption.png",
+    "effect": "effects/14_AI_Corruption.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  },
+  "15_Neural_Overload": {
+    "icon": "icons/15_Neural_Overload.png",
+    "effect": "effects/15_Neural_Overload.png",
+    "effect_size": [
+      96,
+      96
+    ],
+    "anchor": "center"
+  }
+}

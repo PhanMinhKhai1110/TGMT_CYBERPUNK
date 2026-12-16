@@ -83,7 +83,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_pair_cost_only_after_final_pose(self):
         g=self.g
-        g.inventory=list(range(len(SKILLS)))
+        g.inventory=list(SKILLS)
         g.spawn=100
         with patch.object(g,'cast',wraps=g.cast) as cast:
             for i,first,last,cost in [(7,'pinch','open',16),(11,'ok','v',20)]:
@@ -98,7 +98,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_all_effects(self):
         g=self.g
-        for i in range(len(SKILLS)):
+        for i in SKILLS:
             with self.subTest(skill=SKILLS[i][0]):
                 g.begin_check(i,'practice')
                 g.draw()

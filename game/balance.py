@@ -10,7 +10,7 @@ BOOST_RATE = 3
 COSTS = {
     'Energy Blast': 2, 'Laser Shot': 2, 'Shock Pulse': 2,
     'Chain Lightning': 13, 'Gravity Pull': 11, 'Plasma Slash': 10,
-    'System Override': 14, 'Black Hole': 16, 'EMP Overload': 18,
+    'System Override': 14, 'Black Hole': 16,
     'Reflect Shield': 18, 'Time Freeze': 20, 'Thunder Storm': 20,
     'Orbital Strike': 24, 'AI Corruption': 26, 'Neural Overload': 30,
 }

@@ -56,7 +56,7 @@ class Verification:
         if len(steps)>1:keys.update(('timeout','interval','step','transition'))
         if any(k in MOTION for k in steps):keys.update(('motion','smooth'))
         if any(k in steps for k in ('open','l','index')):keys.add('thumb')
-        if any(k in steps for k in ('pinch','ok','claw','fist')):keys.add('pinch')
+        if any(k in steps for k in ('pinch','ok','fist')):keys.add('pinch')
         data=[SKILLS[i][0],steps,REQUIRED,{k:float(self.controls[k]) for k in keys}]
         return zlib.crc32(json.dumps(data,sort_keys=True).encode())
 
@@ -69,7 +69,7 @@ class Verification:
         return 'Đã hoàn thành luyện tập' if self.verified(i) else 'Chưa luyện tập'
 
     def reward(self,i,source):
-        if self.verification or self.received or i in self.inventory:return
+        if i not in SKILLS or self.verification or self.received or i in self.inventory:return
         self.unlock_skill(i)
         if source=='core':
             self.totalcores+=1
@@ -97,6 +97,7 @@ class Verification:
         self.reset_input()
 
     def begin_check(self,i,source):
+        if i not in SKILLS:return
         if self.verification is not None:return
         # Share loaded art only. start_map replaces combat containers and timers.
         scene=copy.copy(self)
@@ -208,7 +209,6 @@ class Verification:
         elif i==6:valid=any(e['friendly']>0 and e.get('source')==6 for e in s.enemies)
         elif i==2:valid=hit and any(e.get('stun',0)>0 for e in s.enemies)
         elif i==4:valid=hit and any(e['home']!=e['p'] for e in s.enemies)
-        elif i==8:valid=hit and s.emp>0
         elif i==13:valid=hit and s.disrupt>0 and any(e['friendly']>0 and e.get('source')==13 for e in s.enemies)
         else:valid=hit
         if valid:self.outcome(True,'Đã kích hoạt đúng kỹ năng')

@@ -32,7 +32,7 @@ class NaturalTests(unittest.TestCase):
     def test_filtered_landmarks(self):
         from game.gestures import DEFAULTS
         for dt in (.033,.05,.08):
-            for i,steps in enumerate(STEPS):
+            for i,steps in STEPS.items():
                 r=GestureReader(dict(DEFAULTS,angle=135))
                 now=0
                 old=None
@@ -106,9 +106,15 @@ class NaturalTests(unittest.TestCase):
             t+=.04
         self.assertEqual(hit,5)
 
+    def test_retired_pose_does_not_cast(self):
+        r=GestureReader()
+        self.assertEqual(HandShape(landmarks('claw')).pose,'relaxed')
+        for j,pose in enumerate(['claw']*10+['open']*10):
+            self.assertIsNone(r.feed(pose,(.5,.5),j*.05))
+
     def test_static_pairs_timing_and_rearm(self):
         from game.gestures import DEFAULTS, budget
-        for i,first,last,noise in [(7,'pinch','open','claw'),(11,'ok','v','three')]:
+        for i,first,last,noise in [(7,'pinch','open','three'),(11,'ok','v','three')]:
             self.assertEqual(STEPS[i],(first,last))
             self.assertEqual(budget(i,DEFAULTS),5)
             for step in (.12,.15,.20):
@@ -173,7 +179,7 @@ class NaturalTests(unittest.TestCase):
 
 class VisionTests(unittest.TestCase):
     def test_sequences_at_multiple_scales_and_rates(self):
-        for i,skill in enumerate(SKILLS):
+        for i,skill in SKILLS.items():
             for dt in (.033,.08):
                 for size in (.08,.25):
                     with self.subTest(skill=skill[0],dt=dt,size=size):
@@ -236,7 +242,7 @@ class ShapePipelineTests(unittest.TestCase):
             for scale in (.04,.20):
                 points=[(scale*y,-scale*x,scale*z) for x,y,z in landmarks(pose)]
                 self.assertEqual(HandShape(points).pose,pose)
-        for i,steps in enumerate(STEPS):
+        for i,steps in STEPS.items():
             r=GestureReader()
             t=0
             hits=[]

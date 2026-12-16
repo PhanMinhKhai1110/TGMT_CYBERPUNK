@@ -23,7 +23,7 @@ Các thông số nằm trong mục `joysticks` của `config/gestures.json`, the
 ## Đo bằng webcam thật
 
 1. Chạy `play.bat`. Vào Cài đặt → Camera để chọn thiết bị. Hình được lật ngang đúng một lần trước MediaPipe. Khi chỉ đưa tay phải vào hình, kiểm tra dòng Phải. Nếu driver cũng lật hình, hãy tắt chế độ phản chiếu của driver.
-2. Vào **Cài đặt → Điều khiển → Cử chỉ tay phải**. Chọn **Hiệu chỉnh tay phải**. Mở tự nhiên, chụm ngón, nắm nhẹ, giơ trỏ, tạo chữ V, làm móng vuốt rồi thả lỏng (7 tư thế tay phải). Nhấn Đo ở từng bước, giữ ít nhất 550 ms và 9 mẫu. Tùy chọn **Cả hai tay** đo tâm trái trước và hỏi xác nhận sau cùng. Cấu hình tay phải lưu chung cho người chơi trên máy. Khôi phục mặc định trong mục Cử chỉ giữ nguyên joystick.
+2. Vào **Cài đặt → Điều khiển → Cử chỉ tay phải**. Chọn **Hiệu chỉnh tay phải**. Mở tự nhiên, chụm ngón, nắm nhẹ, giơ trỏ, tạo chữ V rồi thả lỏng (6 tư thế tay phải). Nhấn Đo ở từng bước, giữ ít nhất 550 ms và 9 mẫu. Tùy chọn **Cả hai tay** đo tâm trái trước và hỏi xác nhận sau cùng. Cấu hình tay phải lưu chung cho người chơi trên máy. Khôi phục mặc định trong mục Cử chỉ giữ nguyên joystick.
 3. Mở phòng tập, chọn chiêu, bật F3 để kiểm tra khớp, ngón và trạng thái. Năng lượng luôn đầy và hồi chiêu bằng 0 trong cả hướng dẫn lẫn phòng tập. Giữ nguyên tư thế chỉ được tính một lần, kể cả Energy Blast. Với System Override, đặt lại robot trong tầm. Phím 1–4 chỉ giúp kiểm tra hoạt ảnh và gameplay.
 4. Thả lỏng tay phải trong hình cho tới khi sẵn sàng. Chọn 10 hoặc 20 lượt rồi nhấn T trước **mỗi** lần thử. Thực hiện cử chỉ ngay sau khi nhấn. Mỗi lượt chỉ lấy yêu cầu đầu tiên, hết thời hạn chuỗi cộng 1,5 giây thì ghi không nhận diện. Khi tạm dừng hoặc đặt lại phòng, lượt đang chờ bị hủy. Không có dữ liệu webcam mới thì không mở lượt đo.
 5. Kết quả được cộng theo chiêu trong phiên. Xuất CSV trước khi thoát phòng. Đúng nghĩa là nhận đúng tên chiêu dù gameplay có thể từ chối. Sai là nhận ra chiêu khác nhưng bị từ chối. Kích hoạt nhầm là chiêu khác đã chạy. Cột Đã kích hoạt độc lập với phân loại. Thời gian tính từ mẫu đầu của tư thế cuối đến lúc xử lý yêu cầu, bao gồm thời gian vẽ đường nếu có. Đây không phải độ trễ tính từ lúc người chơi hoàn tất động tác. Tỷ lệ đúng = lượt nhận đúng / tất cả lượt đã đo.
@@ -43,13 +43,13 @@ Các thông số nằm trong mục `joysticks` của `config/gestures.json`, the
 | Nhiễu / mất dấu phải | Mất dấu 180 ms | Tư thế sai phải ổn định 300 ms. Mất dấu ngắn dưới 250 ms giữ bước đã xác nhận. |
 | Dùng lại | Phòng tập chờ trạng thái trống 200 ms | Đổi tư thế hoặc thả lỏng 150 ms. Vuốt lại cùng tư thế sau khi dừng tay. Mất dấu thoáng qua không tính là thả lỏng. |
 
-Các giá trị trên là mặc định. Góc cá nhân cũ được giữ lại. Với góc 135° và ngưỡng móng vuốt mặc định, mức mở một phần bắt đầu từ 122°. Hiệu chỉnh thay đổi góc, độ chụm, độ gập cái và ranh giới móng vuốt. Bộ lọc trung bình mũ theo thời gian dùng hệ số 0,35 cho khớp chuẩn hóa và đường đi. Tay trái vẫn dùng thông số riêng. Độ rộng lòng tay tính từ gốc trỏ đến gốc út. Các khoảng cách khác chia cho giá trị lớn hơn giữa độ rộng này và chiều dài từ cổ tay đến gốc ngón giữa.
+Các giá trị trên là mặc định. Góc cá nhân cũ được giữ lại. Với góc 135° và ngưỡng gập ngón mặc định, mức mở một phần bắt đầu từ 122°. Hiệu chỉnh thay đổi góc và độ chụm, giữ lại ngưỡng gập ngón đã lưu. Bộ lọc trung bình mũ theo thời gian dùng hệ số 0,35 cho khớp chuẩn hóa và đường đi. Tay trái vẫn dùng thông số riêng. Độ rộng lòng tay tính từ gốc trỏ đến gốc út. Các khoảng cách khác chia cho giá trị lớn hơn giữa độ rộng này và chiều dài từ cổ tay đến gốc ngón giữa.
 
 **Black Hole và Thunder Storm** dùng thời gian riêng ở mọi cấu hình. Giữ mỗi tư thế 150 ms. Bước thứ hai cần được xác nhận trong 3 giây sau bước đầu và trong 5 giây từ mẫu đầu. Có thể thả lỏng tay giữa hai bước. Tư thế trung gian thoáng qua được bỏ qua. Không cần duỗi căng tay hoặc đưa tay ra khỏi camera. Sau khi chiêu kích hoạt, thả lỏng hoặc chuyển sang tư thế đầu để lặp lại.
 
 Chọn **Cân bằng** để giữ đơn 130 ms, từng bước 140 ms, chờ 2 giây. **Phản hồi nhanh** tương ứng 100 ms, 120 ms và 1,6 giây. Tùy chỉnh tổng hai bước tự động đặt tổng ba và bốn bước theo tỷ lệ 1,5 và 2. Giới hạn là thời gian tối đa. Không cần chờ hết. Bước đã nhận sáng xanh. Giữ hình tay trong lúc vẽ chuyển động, có thể đổi hình tay giữa các bước tĩnh.
 
-## Kiểm tra 15 kỹ năng
+## Kiểm tra 14 kỹ năng
 
 Mỗi động tác vuốt dùng mốc D bằng 0,82 lần kích thước tay trung vị chia cho độ nhạy phải. Đường đi cần ít nhất 4 mẫu và 110 ms. Mỗi tư thế chuỗi cần 150 ms. Cột thời gian ghi tổng giới hạn theo số bước hoặc thời gian giữ chiêu đơn. Các bước sau OK chỉ được xét trong chuỗi đó.
 
@@ -62,8 +62,7 @@ Mỗi động tác vuốt dùng mốc D bằng 0,82 lần kích thước tay tru
 | Gravity Pull | Chụm → xuống ≥ D | 2 | 4 s | Kéo lại | Black Hole | Cho phép kéo chậm | Đạt |
 | Plasma Slash | Xòe → ngang ≥ D | 2 | 4 s | Vuốt lại | Bốn ngón | Chấp nhận xòe tự nhiên | Đạt |
 | System Override | L → chụm | 2 | 4 s | Lặp chuỗi | Trỏ | Giữ bước L khi đổi tư thế | Đạt |
-| Black Hole | Chụm ngón → Xòe tay tự nhiên | 2 | 5 s | Lặp chuỗi | Gravity Pull / EMP Overload | Giữ cổ tay tại chỗ | Đạt |
-| EMP Overload | Móng vuốt → xòe | 2 | 4 s | Lặp chuỗi | Thả lỏng | Hiệu chỉnh độ cong | Đạt |
+| Black Hole | Chụm ngón → Xòe tay tự nhiên | 2 | 5 s | Lặp chuỗi | Gravity Pull | Giữ cổ tay tại chỗ | Đạt |
 | Reflect Shield | Xòe → lên ≥ D | 2 | 4 s | Đẩy lại | Vuốt ngang | Dung sai ngón hơi cong | Đạt |
 | Time Freeze | Xòe → xuống ≥ D | 2 | 4 s | Kéo lại | Plasma Slash / Reflect Shield | Thay Bốn ngón bằng Xòe + kéo xuống, hết trùng Xòe tay | Đạt |
 | Thunder Storm | OK → Hai ngón chữ V | 2 | 5 s | Lặp chuỗi | Shock Pulse | Xác nhận OK trước chữ V | Đạt |

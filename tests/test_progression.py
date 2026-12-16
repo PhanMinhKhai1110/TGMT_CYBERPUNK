@@ -50,7 +50,7 @@ class GestureTests(unittest.TestCase):
         for index, pose in enumerate(('ok', 'fist', 'v')):
             self.assertFalse(self.feed(reader, pose, index * .6, point))
 
-    def test_all_fifteen_gestures(self):
+    def test_all_fourteen_gestures(self):
         anchor = [(.5, .5)] * 4
         still = [(.5, .5)] * 15
         down = [(.5, .5+i*.03) for i in range(1,8)]
@@ -59,12 +59,12 @@ class GestureTests(unittest.TestCase):
         cases = [
             [('fist', still)], [('index', still)], [('v', still)], [('three', side)],
             [('pinch', down)], [('open', side)], [('l', []), ('pinch', [])],
-            [('pinch', []), ('open', [])], [('claw', []), ('open', [])], [('open', up)],
+            [('pinch', []), ('open', [])], [('open', up)],
             [('open', down)], [('ok', []), ('v', [])],
             [('ok', []), ('index', down)], [('ok', []), ('l', []), ('pinch', []), ('open', [])],
             [('ok', []), ('fist', []), ('open', []), ('fist', [])],
         ]
-        for skill, steps in enumerate(cases):
+        for skill, steps in zip(SKILLS,cases,strict=True):
             with self.subTest(skill=SKILLS[skill][0]):
                 reader = GestureReader()
                 detected = []
@@ -90,6 +90,61 @@ class JourneyTests(unittest.TestCase):
         events = [[pg.event.Event(pg.KEYDOWN,key=key)], [pg.event.Event(pg.QUIT)]]
         with patch('pygame.event.get', side_effect=events), patch('pygame.quit'):
             self.game.run()
+
+    def test_retired_skill_and_epic_pool(self):
+        from game.skills import ENERGY_COST, CORE_IDS
+        from game.gestures import STEPS
+        g=self.game
+        g.start_map()
+        expected=set(range(15))-{8}
+        for mapping in (SKILLS,ENERGY_COST,STEPS):
+            self.assertEqual(set(mapping),expected)
+        self.assertEqual([SKILLS[i][0] for i in range(9,15)],
+                         ['Reflect Shield','Time Freeze','Thunder Storm',
+                          'Orbital Strike','AI Corruption','Neural Overload'])
+        g.unlock_skill(8)
+        g.reward(8,'core')
+        self.assertNotIn(8,g.inventory)
+        self.assertFalse(g.cast(8))
+        self.assertEqual((g.state,g.totalcores,g.energy),('play',0,100))
+        with patch('main.roll_core_skill',return_value=None) as roll:
+            g.open_core_wheel()
+            pools=roll.call_args.args[1]
+        self.assertEqual(pools,[[3,4,5,6],[7,9,10],[11,12,13,14]])
+        self.assertEqual(tuple(sum(pools,[])),CORE_IDS)
+        rng=random.Random(8)
+        results=[roll_core_skill(0,[[],pools[1],[]],rng) for _ in range(6000)]
+        for i in (7,9,10):
+            self.assertAlmostEqual(results.count(i)/6000,1/3,delta=.025)
+
+    def test_nexus_with_common_loadout(self):
+        # Drive ordinary movement and casts through all phases with live reinforcements.
+        from collections import defaultdict
+        g=self.game
+        state=random.getstate()
+        self.addCleanup(random.setstate,state)
+        random.seed(42)
+        g.reset()
+        g.stage=1
+        g.completed=2
+        g.inventory=[0,1,2]
+        g.slots=g.inventory.copy()
+        g.start_map(True)
+        self.assertEqual(g.boss_hp,900)
+        self.assertFalse(g.admin_armor or g.admin_energy)
+        keys=defaultdict(bool)
+        with patch('pygame.key.get_pressed',return_value=keys):
+            for frame in range(60*80):
+                angle=frame*3.3/210
+                x,y=210*math.sin(angle),210*math.cos(angle)-180
+                keys[pg.K_w],keys[pg.K_s]=g.p.y>y+2,g.p.y<y-2
+                keys[pg.K_d],keys[pg.K_a]=g.p.x<x-2,g.p.x>x+2
+                if not g.cd[1] and g.energy>=2:g.cast(1)
+                if not g.cd[0] and g.energy>=63:g.cast(0)
+                g.update(1/60)
+                if g.state!='boss':break
+        self.assertEqual(g.state,'win')
+        self.assertEqual(g.boss_hp,0)
 
     def test_core_countdown_and_expiration(self):
         from game.interface import CYAN, GOLD, RED

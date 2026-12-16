@@ -38,9 +38,10 @@ class StoryEnergyTests(unittest.TestCase):
 
     def test_all_costs_and_damage(self):
         g=self.game
-        self.assertEqual(ENERGY_COST,(2,2,2,13,11,10,14,16,18,18,20,20,24,26,30))
-        g.inventory=list(range(len(SKILLS)))
-        for i,(new,old) in enumerate(zip(SKILLS,PREVIOUS_SKILLS)):
+        self.assertEqual(tuple(ENERGY_COST.values()),(2,2,2,13,11,10,14,16,18,20,20,24,26,30))
+        g.inventory=list(SKILLS)
+        for i,new in SKILLS.items():
+            old=PREVIOUS_SKILLS[i]
             with self.subTest(name=new[0]):
                 self.assertAlmostEqual(new[3],old[3]*(.9 if old[1]<2 else .85))
                 self.assertEqual(new[4:],old[4:])

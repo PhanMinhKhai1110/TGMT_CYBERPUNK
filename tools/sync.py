@@ -25,7 +25,8 @@ def overview():
 
 def skill_rows():
     rows = []
-    for old, new, cost in zip(skills.PREVIOUS_SKILLS, skills.SKILLS, skills.ENERGY_COST, strict=True):
+    for i,new in skills.SKILLS.items():
+        old, cost = skills.PREVIOUS_SKILLS[i], skills.ENERGY_COST[i]
         damage = f'{number(old[3])} → {number(new[3])}'
         cooldown = f'{number(old[2])} → {number(new[2])}'
         rows.append(f'| {new[0]} | {cost} | {damage} | {cooldown} |')

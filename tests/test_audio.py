@@ -48,7 +48,7 @@ class AudioTests(unittest.TestCase):
         music=[v for k,v in bank.items() if k.startswith('music/')]
         self.assertEqual(len(music),20)
         self.assertEqual(len({hash(v.get_raw()) for v in music}),20)
-        for i in range(len(SKILLS)):self.assertIn(f'skills/skill_{i:02}',bank)
+        for i in SKILLS:self.assertIn(f'skills/skill_{i:02}',bank)
         for name in ITEM_INFO:
             if name!='CORE':self.assertIn('items/'+name.lower().replace(' ','_'),bank)
 
@@ -152,7 +152,7 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(a.duck,1)
         self.assertEqual(a.cfg,stored)
         self.assertEqual(sum(c.get_busy() for c in a.channels[:2]),1)
-        for i in range(15):a.play(f'skills/skill_{i:02}')
+        for i in SKILLS:a.play(f'skills/skill_{i:02}')
         self.assertTrue(a.play('alerts/ten'))
         self.assertFalse(a.play('alerts/ten'))
         self.assertTrue(a.channels[16].get_busy())

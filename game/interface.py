@@ -18,7 +18,7 @@ from game.records import Records
 from game.verification import SKILL_VERIFICATION, SKILL_RECEIVED, Verification
 from game.balance import MAX_ENERGY, STAGE_BONUS
 from game.story import BRIDGES, ENDINGS
-from game.skills import ENERGY_COST, SKILLS, COLORS, RARITY_NAMES, GestureReader
+from game.skills import ENERGY_COST, SKILLS, SKILL_IDS, TIMER_SLOTS, COLORS, RARITY_NAMES, GestureReader
 from game.world import TIMES, enemy_cap, warning_seconds, CORE_WARNING, CORE_CRITICAL, core_seconds
 from game.modern import halo, quint, spring
 from game.config import CONFIG, DEFAULT, load_settings, write_settings
@@ -663,7 +663,7 @@ class Interface(Controls, Arena, Records, Verification):
         reveal(self.screen,before,area,age/.19,.025,8)
 
     def collection(self):
-        return sorted((i for i,s in enumerate(SKILLS) if self.rarity in (None,s[1])),key=lambda i:SKILLS[i][1])
+        return sorted((i for i,s in SKILLS.items() if self.rarity in (None,s[1])),key=lambda i:SKILLS[i][1])
 
     def inventory_view(self,loadout):
         ids=self.inventory if loadout else self.collection()
@@ -937,7 +937,7 @@ class Interface(Controls, Arena, Records, Verification):
         pos=self.screenpos(self.boss_p)
         if self.cfg['flash'] and self.elapsed-self.phase_at<.45:
             pg.draw.circle(self.screen,PINK,pos,round(60+340*(self.elapsed-self.phase_at)),2)
-        if self.boss_fire<=.55 and not (self.freeze or self.emp):
+        if self.boss_fire<=.55 and not self.freeze:
             delay=self.boss_fire/(.45 if self.disrupt else 1)
             count=5+phase*3
             for j in range(count):
@@ -1014,7 +1014,7 @@ class Interface(Controls, Arena, Records, Verification):
             self.arrow(self.boss_p,PINK,'NEXUS')
             if self.elapsed<1.8:note='PHÁT HIỆN NEXUS   /   BẮT ĐẦU TRẬN ĐẤU'
             elif self.elapsed-self.phase_at<1.1:note=f'NEXUS   /   GIAI ĐOẠN {self.phase}'
-            elif self.boss_fire<.55 and not (self.freeze or self.emp):note='CẢNH BÁO   /   ĐẠN TỎA TRÒN'
+            elif self.boss_fire<.55 and not self.freeze:note='CẢNH BÁO   /   ĐẠN TỎA TRÒN'
         if note:
             self.panel((300,141,360,34),PINK,(49,11,32))
             self.label(note,480,146,WHITE,16,345,True,True)
@@ -1149,6 +1149,7 @@ class Interface(Controls, Arena, Records, Verification):
                 self.cursor=0
                 self.loadout_msg=''
         elif op=='admin_skill':
+            if arg not in SKILLS:return
             if arg not in self.inventory:
                 self.inventory.append(arg)
                 self.skill_page=(len(self.inventory)-1)//4
@@ -1161,7 +1162,7 @@ class Interface(Controls, Arena, Records, Verification):
             if self.state=='boss':self.slots=self.slots[:3]
         elif op=='admin_all':
             if arg:
-                for idx in range(len(SKILLS)):
+                for idx in SKILLS:
                     if idx not in self.inventory:self.inventory.append(idx)
             else:
                 self.inventory=[0]
@@ -1177,7 +1178,7 @@ class Interface(Controls, Arena, Records, Verification):
             self.hp=100.
             self.trailing=100.
             self.energy=float(MAX_ENERGY)
-            self.cd=[0.]*len(SKILLS)
+            self.cd=[0.]*TIMER_SLOTS
             self.message('Admin: Đã hồi đầy Máu & Năng lượng')
         elif op=='admin_armor':
             self.admin_armor=(not self.admin_armor) if arg is None else bool(arg)
@@ -1203,7 +1204,7 @@ class Interface(Controls, Arena, Records, Verification):
         self.button((42,327,296,40),'ĐẤU TRÙM NEXUS (NGAY)',('admin_boss',True),PINK,not self.training and self.state=='boss')
         self.button((42,373,296,36),'Chọn 3 chiêu đấu NEXUS',('admin_boss',False),PURPLE)
         self.label('THAO TÁC NHANH',44,422,GOLD,16,292,True)
-        self.button((42,450,296,35),'Mở tất cả 15 kỹ năng',('admin_all',True),GREEN)
+        self.button((42,450,296,35),f'Mở tất cả {len(SKILLS)} kỹ năng',('admin_all',True),GREEN)
         self.button((42,490,296,35),'Chỉ giữ Energy Blast',('admin_all',False),MUTED)
         self.button((42,530,296,35),'Hồi đầy Máu & Năng lượng',('admin_heal',),CYAN)
         self.button((42,570,296,35),f'Bất tử Giáp: {"BẬT" if self.admin_armor else "TẮT"}',('admin_armor',),GOLD,self.admin_armor)
@@ -1211,8 +1212,8 @@ class Interface(Controls, Arena, Records, Verification):
         self.panel((366,74,566,580),CYAN,DARK)
         self.label(f'LẤY KỸ NĂNG TÙY THÍCH  ({len(self.inventory)} / {len(SKILLS)})',382,88,CYAN,18,365,True)
         self.label('Nhấp kỹ năng để lấy hoặc bỏ',725,90,MUTED,14,195)
-        for i,skill in enumerate(SKILLS):
-            col,row=i%3,i//3
+        for pos,(i,skill) in enumerate(SKILLS.items()):
+            col,row=pos%3,pos//3
             rx,ry,rw,rh=380+col*181,124+row*90,173,82
             owned=i in self.inventory
             equipped=i in self.slots
@@ -1375,7 +1376,8 @@ class Interface(Controls, Arena, Records, Verification):
             if self.lesson==9 and k==pg.K_RETURN:self.lab_action('complete');return
             if self.lesson is None and not self.paused:
                 if k in (pg.K_LEFTBRACKET,pg.K_RIGHTBRACKET):
-                    self.lab_action('select',self.practice_id+(1 if k==pg.K_RIGHTBRACKET else -1))
+                    pos=SKILL_IDS.index(self.practice_id)+(1 if k==pg.K_RIGHTBRACKET else -1)
+                    self.lab_action('select',SKILL_IDS[pos%len(SKILL_IDS)])
                     return
                 if k in (pg.K_t,pg.K_r):
                     self.lab_action('measure' if k==pg.K_t else 'reset')

@@ -21,11 +21,23 @@ LIMITS = {
 DEFAULTS={k:v[0] for k,v in LIMITS.items()}
 POSE_LABELS={'relaxed':'Thả lỏng','fist':'Nắm nhẹ','index':'Ngón trỏ','v':'Chữ V','open':'Xòe tay',
              'three':'Ba ngón','l':'Chữ L','pinch':'Chụm ngón',
-             'claw':'Móng vuốt','ok':'OK'}
-STEPS=(('fist',),('index',),('v',),('three','↔'),('pinch','↓'),('open','↔'),
-       ('l','pinch'),('pinch','open'),('claw','open'),('open','↑'),('open','↓'),
-       ('ok','v'),('ok','index','↓'),('ok','l','pinch','open'),
-       ('ok','fist','open','fist'))
+             'ok':'OK'}
+STEPS={
+    0: ('fist',),
+    1: ('index',),
+    2: ('v',),
+    3: ('three', '↔'),
+    4: ('pinch', '↓'),
+    5: ('open', '↔'),
+    6: ('l', 'pinch'),
+    7: ('pinch', 'open'),
+    9: ('open', '↑'),
+    10: ('open', '↓'),
+    11: ('ok', 'v'),
+    12: ('ok', 'index', '↓'),
+    13: ('ok', 'l', 'pinch', 'open'),
+    14: ('ok', 'fist', 'open', 'fist'),
+}
 MOTION={'↔','↓','↑'}
 # Fixed timing for Black Hole and Thunder Storm only.
 POSE_PAIRS={7,11}
@@ -132,8 +144,6 @@ class HandShape:
         elif mask==(True,True,True,False):self.pose='three'
         elif mask==(True,True,False,False):self.pose='v'
         elif mask==(True,False,False,False):self.pose='l' if thumb_open else 'index'
-        elif not any(up) and self.fingers[1:].count('gập nhẹ')>=3 and med_bend<cfg['curl']+(4 if previous=='claw' else 0) and med_reach>-.03:
-            self.pose='claw'
         else:self.pose='relaxed'
 
 
@@ -302,10 +312,10 @@ class GestureReader:
         self._append_sample(point,now,unit)
         trial=self.chain+(pose,)
         # A shared prefix must not extend the other skills' original time limits.
-        pool=self.candidates() if self.chain else range(len(STEPS))
+        pool=self.candidates() if self.chain else STEPS
         matches=[i for i in pool if STEPS[i][:len(trial)]==trial]
         valid=bool(matches)
-        multi=self.chain or any(len(s)>1 and s[0]==pose for s in STEPS)
+        multi=self.chain or any(len(s)>1 and s[0]==pose for s in STEPS.values())
         hold=cfg['step'] if multi else cfg['hold']
         if POSE_PAIRS.intersection(matches):
             hold=PAIR_HOLD if self.chain else min(hold,PAIR_HOLD)
@@ -325,7 +335,7 @@ class GestureReader:
             self.expires={}
         # With a custom preset, the shared first pose may qualify at different times.
         if len(self.chain)==1 and self.started==self.pending_at and pose in ('ok','pinch'):
-            matches=[i for i,s in enumerate(STEPS) if s[0]==pose
+            matches=[i for i,s in STEPS.items() if s[0]==pose
                      and now-self.started+1e-6 >= (PAIR_HOLD if i in POSE_PAIRS else cfg['step'])]
         for i in matches:
             self.expires.setdefault(i,min(now+step_window(i,cfg),self.started+budget(i,cfg)))

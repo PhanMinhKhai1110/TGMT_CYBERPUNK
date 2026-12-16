@@ -14,6 +14,14 @@ Thời gian tồn tại tính từ lúc lõi xuất hiện và kết thúc chậ
 
 Tổng cộng 300 giây. Sau 75 giây, GHOST có ba kỹ năng thường và tối đa hai kỹ năng từ lõi để chọn ba chiêu đấu NEXUS. Vòng bo thu liên tục. GHOST di chuyển 220 đơn vị/giây. Lõi ưu tiên đường thẳng thông thoáng và vị trí còn an toàn sau 4 giây.
 
+## Kỹ năng và Neural Core
+
+Có 14 kỹ năng. ID 8 được dành riêng để dữ liệu cũ không bị gán cho chiêu khác. Thành tựu Bậc thầy cử chỉ tính đủ 14 chiêu hiện có. Thống kê bỏ qua ID cũ.
+
+Vòng quay chọn độ hiếm trước. Xác suất Hiếm / Sử thi / Huyền thoại theo màn lần lượt là 85/14/1%, 75/22/3%, 60/33/7%, 45/40/15% và 30/45/25% khi cả ba nhóm còn chiêu. Trong nhóm Sử thi, Black Hole, Reflect Shield và Time Freeze có cơ hội bằng nhau. Chỉ những chiêu chưa sở hữu được tham gia. Nhóm đã hết chiêu được loại trước khi tính lại trọng số.
+
+NEXUS giảm 35% sát thương nhận vào khi còn trên 540 máu. AI Corruption tạm vô hiệu hóa phòng thủ trong 2,5 giây. Các kỹ năng phổ thông vẫn gây sát thương qua lớp phòng thủ.
+
 ## Robot
 
 Sát thương robot nhân 0,90 một lần. Sát thương trực tiếp của NEXUS giữ nguyên.
@@ -70,7 +78,6 @@ Các giá trị cũ dưới đây lấy từ phiên bản ngay trước khi thê
 | Plasma Slash | 10 | 48 → 43,2 | 1,5 → 1,65 |
 | System Override | 14 | 0 → 0 | 3,75 → 4,125 |
 | Black Hole | 16 | 60 → 51 | 4 → 4,6 |
-| EMP Overload | 18 | 55 → 46,75 | 4 → 4,6 |
 | Reflect Shield | 18 | 0 → 0 | 4 → 4,6 |
 | Time Freeze | 20 | 0 → 0 | 4,8 → 5,52 |
 | Thunder Storm | 20 | 95 → 80,75 | 5,1 → 6,12 |

@@ -49,7 +49,7 @@ class InterfaceTests(unittest.TestCase):
         for tier in (0,1,2,3,None):
             self.click(('rarity',tier))
             ids=g.collection()
-            self.assertEqual(ids,[i for i,s in enumerate(SKILLS) if tier in (None,s[1])])
+            self.assertEqual(ids,[i for i,s in SKILLS.items() if tier in (None,s[1])])
             g.key(pg.K_LEFT)
             self.assertEqual(g.inspect,len(ids)-1)
             g.draw()
@@ -78,11 +78,40 @@ class InterfaceTests(unittest.TestCase):
             self.assertEqual(('key',pg.K_b) in actions,stage>=1)
             self.assertEqual(('key',pg.K_n) in actions,stage<len(TIMES)-1)
 
+    def test_lab_selection_skips_retired_id(self):
+        g=self.game
+        g.enter_lab()
+        self.assertEqual(g.inventory,list(SKILLS))
+        g.lab_action('select',7)
+        g.key(pg.K_RIGHTBRACKET)
+        self.assertEqual((g.practice_id,g.slots[0]),(9,9))
+        g.key(pg.K_LEFTBRACKET)
+        self.assertEqual(g.practice_id,7)
+        g.lab_action('select',8)
+        self.assertEqual(g.practice_id,7)
+        g.leave_lab()
+
+    def test_legacy_mastery(self):
+        g=self.game
+        with tempfile.TemporaryDirectory() as folder:
+            data={f'gesture{i}':1 for i in SKILLS}
+            data.update(casts8=999,casts9=10)
+            (Path(folder)/'profile.json').write_text(json.dumps(data))
+            try:
+                g.load_records(Path(folder))
+                self.assertIn(5,g.medals)
+                self.assertEqual(g.book['casts9'],10)
+                g.action(('records',2))
+                with patch.object(g,'label',wraps=g.label) as labels:g.draw()
+                self.assertTrue(any('Reflect Shield' in c.args[0] for c in labels.call_args_list))
+            finally:
+                g.load_records(None)
+
     def test_all_arena_skills_and_return(self):
         g=self.game
         g.action(('lab_start',False))
         g.options[1]=True
-        for i in range(len(SKILLS)):
+        for i in SKILLS:
             g.lab_action('select',i)
             g.targets()
             self.assertTrue(g.cast(i))
@@ -101,7 +130,7 @@ class InterfaceTests(unittest.TestCase):
 
     def test_every_skill_denial(self):
         g=self.game
-        for i in range(len(SKILLS)):
+        for i in SKILLS:
             g.start_map()
             g.inventory=[]
             self.assertFalse(g.cast(i))
@@ -173,7 +202,7 @@ class InterfaceTests(unittest.TestCase):
             from game.gestures import HandShape
             from tests.test_vision import landmarks
             g.control_action('calibrate',['both'])
-            for j,pose in enumerate((None,'open','pinch','fist','index','v','claw','relaxed')):
+            for j,pose in enumerate((None,'open','pinch','fist','index','v','relaxed')):
                 values=HandShape(landmarks(pose)).features if pose else None
                 g.control_action('sample',[])
                 for k in range(25):
@@ -204,7 +233,7 @@ class InterfaceTests(unittest.TestCase):
             g.action(('calibrate',))
             t=time.monotonic()+1
             with patch.multiple(g.hands,shape=None,sample=(None,(0,0),0)):
-                for i,p in enumerate(('open','pinch','fist','index','v','claw','relaxed'),1):
+                for i,p in enumerate(('open','pinch','fist','index','v','relaxed'),1):
                     self.assertEqual(g.cal_step,i)
                     g.draw()
                     g.action(('sample',))
@@ -226,7 +255,7 @@ class InterfaceTests(unittest.TestCase):
         from tests.test_vision import landmarks, path
         g=self.game
         with patch.object(g,'book',{}), patch.object(g,'medals',set()), patch.object(g.hands,'sample',None):
-            for i,steps in enumerate(STEPS):
+            for i,steps in STEPS.items():
                 g.enter_lab()
                 g.lab_action('select',i)
                 t=time.monotonic()+.02
@@ -442,7 +471,7 @@ class InterfaceTests(unittest.TestCase):
 
     def test_all_skills_and_rewards(self):
         g = self.game
-        for i,(name,tier,*_) in enumerate(SKILLS):
+        for i,(name,tier,*_) in SKILLS.items():
             g.reset()
             g.start_map()
             self.assertIn(name,g.skill_art['icons'])
@@ -535,7 +564,7 @@ class InterfaceTests(unittest.TestCase):
         self.click(('admin_stage',0))
         self.assertEqual(g.state,'play')
         self.assertGreaterEqual(g.shield,3)
-        g.inventory=list(range(len(SKILLS)))
+        g.inventory=list(SKILLS)
         g.show_skill_page()
         self.assertTrue(g.cast(0))
         self.assertEqual(g.energy,100)

@@ -33,6 +33,11 @@ class Records:
                 else:self.medals={i for i in range(len(MEDALS)) if data.get(str(i))}
             except (OSError,ValueError):continue
 
+        self.check_mastery()
+
+    def check_mastery(self):
+        if all(self.book.get(f'gesture{j}') for j in SKILLS):self.medals.add(5)
+
     def save_book(self):
         if not self.directory:return
         try:
@@ -50,10 +55,11 @@ class Records:
         self.save_book()
 
     def mastered(self,i):
+        if i not in SKILLS:return
         key=f'gesture{i}'
         if self.book.get(key):return
         self.book[key]=1
-        if all(self.book.get(f'gesture{j}') for j in range(len(SKILLS))):self.medals.add(5)
+        self.check_mastery()
         self.save_book()
 
     def record_trials(self,i,limit):
@@ -92,8 +98,8 @@ class Records:
         if self.record_tab==2:
             for x,label in zip((43,245,344,460,597,730,828),('Kỹ năng','Lượt','Sát thương','Năng lượng','Hồi (giây)','Thiếu pin','Sai / tốt nhất')):
                 self.label(label,x,148,GOLD,14,118)
-            for i,skill in enumerate(SKILLS):
-                y=181+i*31
+            for row,(i,skill) in enumerate(SKILLS.items()):
+                y=181+row*31
                 self.label(skill[0],43,y,size=15,width=196)
                 for x,k in zip((245,344,460,597,730),('casts','damage','cost','cool','denied')):
                     self.label(f'{get(k+str(i),0):.1f}'.removesuffix('.0'),x,y,DIM,15,86)
@@ -116,7 +122,7 @@ class Records:
                 rate=f'{n}/{attempts}  ({n/attempts:.0%})' if attempts else 'Chưa chơi'
                 self.label(self.themes[i]['name']+'    /    '+rate,134,y,CYAN,16,735,True)
                 self.label(line if n else 'Hoàn thành khu vực để đọc hồ sơ.',134,y+28,DIM,16,780)
-            best=max(range(len(SKILLS)),key=lambda i:get(f'casts{i}',0))
+            best=max(SKILLS,key=lambda i:get(f'casts{i}',0))
             most=SKILLS[best][0] if get(f'casts{best}') else '—'
             fastest=f"{get('time'):.1f} giây" if get('time') else '—'
             self.label(f'Nhanh nhất  {fastest}      ·      Dùng nhiều nhất  {most}',40,611,GOLD,17)

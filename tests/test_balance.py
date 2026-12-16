@@ -74,13 +74,13 @@ class BalanceTests(unittest.TestCase):
 
     def test_skill_cooldowns(self):
         g=self.g
-        expected=[.28,.924,1.54,1.65,3.3,1.65,4.125,4.6,4.6,4.6,5.52,6.12,7.14,7.14,8.16]
-        self.assertEqual([s[2] for s in SKILLS],expected)
-        g.inventory=list(range(len(expected)))
+        expected=[.28,.924,1.54,1.65,3.3,1.65,4.125,4.6,4.6,5.52,6.12,7.14,7.14,8.16]
+        self.assertEqual([s[2] for s in SKILLS.values()],expected)
+        g.inventory=list(SKILLS)
         for stage in (0,4,0):
             g.stage=stage
             g.start_map()
-            for i,cd in enumerate(expected):
+            for i,cd in zip(SKILLS,expected,strict=True):
                 g.energy=100
                 if i==6:g.enemies=[dict(hp=100,p=V(50,0),friendly=0)]
                 self.assertTrue(g.cast(i))

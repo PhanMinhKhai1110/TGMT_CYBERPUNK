@@ -8,7 +8,7 @@ from game.balance import (MAX_ENERGY, REGEN, REGEN_DELAY, STAGE_BONUS, BOOST_DUR
 from game.story import StoryManager, TITLE
 from game.interface import Interface, resized, CYAN, GOLD, LINE, DARK, font
 from game.modern import mix, wash, side_art
-from game.skills import ENERGY_COST, DEFENSIVE_DURATION, DEFENSIVE_GAP, SKILLS, COLORS, RARITY_NAMES, GestureReader
+from game.skills import ENERGY_COST, DEFENSIVE_DURATION, DEFENSIVE_GAP, SKILLS, SKILL_IDS, CORE_IDS, TIMER_SLOTS, COLORS, RARITY_NAMES, GestureReader
 from game.config import ASSETS, ROOT
 from game.arena import REACH
 from game.joystick import movement, palm_center
@@ -93,7 +93,7 @@ START_BUTTON = pg.Rect(38, 548, 270, 48)
 GUIDE_BACK = pg.Rect(38, 582, 175, 38)
 GUIDE_PREV = pg.Rect(224, 582, 160, 38)
 GUIDE_NEXT = pg.Rect(756, 582, 166, 38)
-GUIDE_TABS = ('Cách chơi', 'Chiêu 1–5', 'Chiêu 6–10', 'Chiêu 11–15', 'Robot', 'NEXUS')
+GUIDE_TABS = ('Cách chơi', 'Chiêu 1–5', 'Chiêu 6–10', f'Chiêu 11–{len(SKILLS)}', 'Robot', 'NEXUS')
 GUIDE_RECTS = [pg.Rect(38+i*149, 75, 139, 35) for i in range(len(GUIDE_TABS))]
 
 class Hands:
@@ -331,7 +331,8 @@ class Game(Interface):
         self.flash_at={}
         self.cast_time=-2
         self.cast_name=''
-        self.cd_max=[skill[2] for skill in SKILLS]
+        self.cd_max=[0.]*TIMER_SLOTS
+        for i,skill in SKILLS.items():self.cd_max[i]=skill[2]
         self.shake_end=0
         self.move_after=time.monotonic()
         self.gesture_hint = ""
@@ -354,7 +355,7 @@ class Game(Interface):
         self.core_duration=CORE_LIFE[self.stage] if not boss else 0
         self.core_done=boss
         self.core_at=float('inf') if self.training else core_spawn_time(self.stage)
-        self.cd=[0.]*len(SKILLS)
+        self.cd=[0.]*TIMER_SLOTS
         self.shield=3. if self.admin_armor else 0.
         self.shield_hit_until=0.
         self.shield_burst=None
@@ -381,7 +382,6 @@ class Game(Interface):
         self.release_next_map=False
         self.neutral_at=None
         self.held_keys=set()
-        self.emp=0.
         self.disrupt=0.
         self.paused=False
         self.anim_t=0.
@@ -482,7 +482,7 @@ class Game(Interface):
                         p=self.move_actor(p,unit*min(38*dt,28-dist),12)
             e['p']=p
             cells.setdefault((x,y),[]).append(e)
-            if e.get('model')!='09_Repair_Unit' or e['friendly'] or e.get('stun') or self.emp:continue
+            if e.get('model')!='09_Repair_Unit' or e['friendly'] or e.get('stun'):continue
             if self.elapsed<e.setdefault('repair_at',self.elapsed+5):continue
             e['repair_at']=self.elapsed+5
             allies=[q for q in self.enemies if q is not e and not q['friendly'] and q.get('model')
@@ -499,7 +499,7 @@ class Game(Interface):
     def hit_boss(self,d,skill=None):
         if self.state!='boss':return
         old=self.boss_hp
-        armor=.65 if old>540 and not self.emp and not self.disrupt else 1
+        armor=.65 if old>540 and not self.disrupt else 1
         self.boss_hp=max(0,old-d*armor*(1.25 if self.boost else 1))
         self.impact(self.boss_p,old-self.boss_hp,skill)
         self.set_boss_action('Hurt',.24,force=False)
@@ -509,7 +509,7 @@ class Game(Interface):
 
     def unlock_skill(self, skill):
         # Put new skills on the visible keyboard page without resetting other cooldowns.
-        if skill in self.inventory:return
+        if skill not in SKILLS or skill in self.inventory:return
         self.inventory.append(skill)
         self.skill_page=(len(self.inventory)-1)//4
         self.show_skill_page()
@@ -518,7 +518,7 @@ class Game(Interface):
     def open_core_wheel(self):
         if self.state!='play' or self.training or self.verification:return
         # Resolve the weighted reward once; rotation only presents the result.
-        pools=[[i for i, skill in enumerate(SKILLS) if skill[1]==tier and i not in self.inventory]
+        pools=[[i for i in CORE_IDS if SKILLS[i][1]==tier and i not in self.inventory]
                for tier in (1,2,3)]
         self.wheel_result=roll_core_skill(self.stage,pools)
         self.wheel_tick=None
@@ -529,7 +529,7 @@ class Game(Interface):
 
     def settle_core(self):
         if self.state!='wheel' or self.wheel_time<2.4:return
-        if self.wheel_result is None or self.wheel_result in self.inventory:
+        if self.wheel_result not in CORE_IDS or self.wheel_result in self.inventory:
             self.state='play'
             self.wheel_result=None
             self.resume_input()
@@ -541,7 +541,7 @@ class Game(Interface):
         self.choose_training(True)
 
     def blocked(self,i):
-        if not isinstance(i,int) or not 0<=i<len(SKILLS):return 'Kỹ năng không hợp lệ'
+        if not isinstance(i,int) or i not in SKILLS:return 'Kỹ năng không hợp lệ'
         if self.paused or self.overlay or self.state not in ('play','boss'):return 'Tạm dừng'
         if i not in self.inventory:return 'Chưa sở hữu'
         if self.state=='boss' and i not in self.slots:return 'Chưa trang bị'
@@ -666,7 +666,6 @@ class Game(Interface):
             return True
         if i==12:
             self.beams.append((origin-V(0,600),origin,.5,col))
-        if i==8:self.emp=1.5
         if i==13:self.disrupt=2.5
         self.fx.append([origin,reach,.45,col])
         self.add_skill_visual(i, origin, round(reach*1.65), .56)
@@ -836,7 +835,8 @@ class Game(Interface):
             if not self.attempted:
                 self.add_stat(f'attempt{self.stage}')
                 self.attempted=True
-            for i,t in enumerate(self.cd):
+            for i in SKILLS:
+                t=self.cd[i]
                 if t>0:self.add_stat(f'cool{i}',min(t,dt))
                 if self.energy>=ENERGY_COST[i]:self.denied.discard(i)
         self.regenerate(dt)
@@ -845,7 +845,6 @@ class Game(Interface):
         previous_shield=self.shield
         previous_cd=self.cd.copy()
         self.run_time+=dt
-        self.emp=max(0,self.emp-dt)
         self.disrupt=max(0,self.disrupt-dt)
         self.elapsed+=dt;self.anim_t+=dt;self.notice_t-=dt;self.shield=max(0,self.shield-dt)
         if self.admin_armor:self.shield=max(self.shield,3.)
@@ -900,7 +899,7 @@ class Game(Interface):
             if self.core:
                 self.core[1]=min(stage_left,self.core[1]-dt)
             elif not self.core_done and self.core_at<=self.elapsed<TIMES[self.stage] and any(
-                    i not in self.inventory for i in range(3,len(SKILLS))):
+                    i not in self.inventory for i in CORE_IDS):
                 self.cue('core')
                 walls=[rect.inflate(28,28) for rect in self.buildings]
                 point=core_position(self.stage,self.elapsed,self.p,
@@ -920,7 +919,7 @@ class Game(Interface):
                     if self.state=='wheel':return
         elif self.state=='boss':
             self.boss_face=1 if self.p.x>=self.boss_p.x else -1
-            self.boss_fire-=dt*(0 if self.freeze or self.emp else .45 if self.disrupt else 1)
+            self.boss_fire-=dt*(0 if self.freeze else .45 if self.disrupt else 1)
             if self.boss_fire<=0:
                 phase=1 if self.boss_hp>540 else 2 if self.boss_hp>270 else 3;self.boss_fire=2.5/phase;self.set_boss_action('Skill' if phase==3 else 'Attack',.40)
                 for j in range(5+phase*3):
@@ -948,7 +947,7 @@ class Game(Interface):
                     e['hit']=.7
             delta=target-e['p']
             model = e.get('model', ENEMY_TYPES[e['kind']][0])
-            speed=ROBOT_STATS[model][2]*(1+self.stage*.05)*(0 if self.freeze or e['stun'] else .25 if self.emp else 1)
+            speed=ROBOT_STATS[model][2]*(1+self.stage*.05)*(0 if self.freeze or e['stun'] else 1)
             distance = delta.length()
             if speed and distance:
                 if abs(delta.x) > abs(delta.y):
@@ -1372,7 +1371,6 @@ class Game(Interface):
             maximum=enemy.get('maximum') or self.robot_hp(model)
             self.bar((point.x-20,point.y-31,40,4),max(0,enemy['hp']/maximum),SHOT_COLOR)
         if self.elapsed-enemy.get('healed',-10)<.65:self.label('+',point.x,point.y-57,(54,230,160),21,40,True)
-        if self.emp:pg.draw.lines(self.screen,CYAN,False,[point+V(x,y) for x,y in ((-18,8),(0,-9),(-2,1),(20,-6))],2)
         if enemy['friendly']:
             self.label('⌁' if enemy.get('source')==13 else '◆',point.x,point.y-55,CYAN,17,25,True,True)
         if any(f['skill'] in (4,7) and enemy['friendly']<=0 and f['p'].distance_to(enemy['p'])<=f['radius'] for f in self.fields):
@@ -1536,7 +1534,6 @@ class Game(Interface):
             'fist':(4,5,5,4),'index':(13,4,4,4),'v':(13,15,4,4),
             'three':(13,15,12,4),'pinch':(8,4,4,4),
             'open':(13,15,12,9),'l':(13,4,4,4),'ok':(8,15,12,9),
-            'claw':(8,9,8,7),
         }
         for index,pose in enumerate(steps[skill][:1] if first_only else steps[skill]):
             pos=x+index*37
@@ -1594,7 +1591,7 @@ class Game(Interface):
         if boss:
             rows = (
                 ('01   Trang bị đúng 3 chiêu', 'Dùng ↑ ↓ để chọn, Space để thêm hoặc bỏ chiêu.', 'Nhấn Enter khi đủ 3 chiêu. Dùng phím 1, 2, 3 khi đấu.'),
-                ('02   Trên 540 máu   ·   8 viên mỗi đợt', 'NEXUS giảm 35% sát thương nhận vào. Nếu đã có EMP', 'Overload, dùng nó để ngắt đòn bắn và phá phòng thủ.'),
+                ('02   Trên 540 máu   ·   8 viên mỗi đợt', 'NEXUS giảm 35% sát thương nhận vào. AI Corruption', 'tạm vô hiệu hóa phòng thủ và làm chậm đòn bắn.'),
                 ('03   Từ 540 xuống 271 máu   ·   11 viên', 'Lách qua khe giữa các viên đạn. Giữ khoảng cách', 'để có thêm thời gian né và tránh robot áp sát.'),
                 ('04   Còn 270 máu trở xuống   ·   14 viên', 'Đạn ra dồn dập. Dùng Time Freeze hoặc Reflect Shield', 'nếu có. Hạ NEXUS về 0 máu khi Ghost còn sống để thắng.'))
         else:
@@ -1650,8 +1647,8 @@ class Game(Interface):
     def draw_skill_guide(self):
         self.label('Nhấn 1–4 hoặc dùng tay phải làm cử chỉ theo thứ tự. Tab đổi nhóm khi sinh tồn.',38,124,width=880)
         self.label('Giữ rõ từng tư thế trước khi đổi. Số giây cạnh tên là thời gian hồi chiêu.',38,150,width=884)
-        for row in range(5):
-            i=5*(self.guide_page-1)+row
+        start=5*(self.guide_page-1)
+        for row,i in enumerate(SKILL_IDS[start:start+5]):
             name,rarity,cooldown,_,gesture,difficulty,effect=SKILLS[i]
             y=188+row*78
             self.panel((38,y,884,69))
@@ -1669,13 +1666,13 @@ class Game(Interface):
         self.text(f'Màn {self.stage+1}  /  Giải mã lõi để mở khóa kỹ năng',38,73,(152,177,199))
         pg.draw.line(self.screen,(46,76,102),(38,105),(922,105))
         center = V(269,367)
-        skills = range(3,len(SKILLS))
+        skills = CORE_IDS
         step = math.tau/len(skills)
         progress = min(1,self.wheel_time/2.4)
         settled = progress == 1
         result = self.wheel_result
         reward_color = COLORS[SKILLS[result][1]]
-        rotation = (-math.pi/2-(result-3+.5)*step)%math.tau+3*math.tau
+        rotation = (-math.pi/2-(skills.index(result)+.5)*step)%math.tau+3*math.tau
         angle = rotation*progress**2*(3-2*progress)
         tick=math.floor((-math.pi/2-angle)/step)
         if tick!=self.wheel_tick and self.wheel_tick is not None:
@@ -1683,8 +1680,8 @@ class Game(Interface):
         self.wheel_tick=tick
         for radius,color in ((222,(18,29,49)),(219,(58,91,119)),(214,(19,37,57))):
             pg.draw.circle(self.screen,color,center,radius)
-        for skill in skills:
-            start = angle+(skill-3)*step
+        for pos,skill in enumerate(skills):
+            start = angle+pos*step
             tier = SKILLS[skill][1]
             color = COLORS[tier]
             selected = settled and skill == result

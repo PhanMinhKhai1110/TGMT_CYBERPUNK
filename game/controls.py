@@ -22,7 +22,7 @@ LABELS={'right':'Độ nhạy tay phải','bend':'Dung sai cong (°)','hold':'Gi
         'thumb':'Cái mở · chữ L','pinch':'Chụm ngón'}
 CALIBRATE=('Đặt tay trái tại vị trí nghỉ','Mở tay tự nhiên, cổ tay thoải mái',
            'Chụm ngón cái và trỏ','Nắm nhẹ tay phải',
-           'Giơ ngón trỏ','Giơ hai ngón chữ V','Cong tay kiểu móng vuốt','Thả lỏng các ngón')
+           'Giơ ngón trỏ','Giơ hai ngón chữ V','Thả lỏng các ngón')
 
 
 class Controls:
@@ -220,13 +220,12 @@ class Controls:
         self.cal_step+=1
         self.cal_message=''
         if self.cal_step<len(CALIBRATE):return
-        neutral,opened,pinch,fist,index,v,claw,rest=self.measurements
+        neutral,opened,pinch,fist,index,v,rest=self.measurements
         self.cal_step=None
         natural=min(opened[2],index[4],*v[4:6])
         angle=min(145,max(fist[2]+30,natural-8))
         bend=max(12,min(24,round((angle-opened[2]+10)/2)*2))
-        for k,val in dict(pinch=pinch[1]+.16,angle=angle,bend=bend,
-                          curl=(claw[2]+max(claw[2]+8,rest[2]))/2).items():
+        for k,val in dict(pinch=pinch[1]+.16,angle=angle,bend=bend).items():
             _,lo,hi,_=LIMITS[k]
             self.controls[k]=round(max(lo,min(val,hi)),4)
         if neutral:
@@ -256,9 +255,9 @@ class Controls:
             self.button((560,496,350,37),'Giữ để lặp Energy Blast',('auto',),CYAN,bool(self.controls['auto']))
         else:
             self.label(CALIBRATE[self.cal_step],560,448,GOLD,15,305)
-            icon=(None,5,4,0,1,2,8,None)[self.cal_step]
+            icon=(None,5,4,0,1,2,None)[self.cal_step]
             if icon is not None:self.draw_gesture_steps(icon,874,460,CYAN,0,first_only=True)
-            self.button((560,474,350,38),f'Đo bước {self.cal_step} / 7' if self.cal_step else 'Đo tâm tay trái',('sample',),CYAN,True)
+            self.button((560,474,350,38),f'Đo bước {self.cal_step} / {len(CALIBRATE)-1}' if self.cal_step else 'Đo tâm tay trái',('sample',),CYAN,True)
         self.label(self.cal_message,560,538,GOLD,14,350)
         self.label(f'Tổng 3 / 4 bước   {self.controls["timeout"]*1.5:g} / {self.controls["timeout"]*2:g} giây',560,563,MUTED,14,350)
         self.button((222,602,210,41),'Phản hồi tay · F2',('feedback',),CYAN,self.feedback)

@@ -6,7 +6,7 @@ from statistics import mean
 import pygame as pg
 from pygame.math import Vector2 as V
 from game.config import ROOT
-from game.skills import SKILLS, COLORS, ENERGY_COST
+from game.skills import SKILLS, SKILL_IDS, COLORS, ENERGY_COST
 from game.balance import MAX_ENERGY
 from game.gestures import GestureReader, budget
 from game.joystick import offset
@@ -15,7 +15,7 @@ from game.world import ROBOT_STATS
 CYAN=(0,229,255)
 GOLD=(255,209,102)
 GREEN=(54,230,160)
-REACH={2:100,3:190,4:170,5:145,6:250,7:210,8:220,11:290,12:180,13:250,14:320}
+REACH={2:100,3:190,4:170,5:145,6:250,7:210,11:290,12:180,13:250,14:320}
 
 
 def training_settings():
@@ -57,7 +57,7 @@ class Arena:
         self.trials=[]
         self.trial_start=None
         self.result_text='Thả lỏng tay rồi nhấn T để đo'
-        self.inventory=list(range(len(SKILLS))) if not tutorial else [0]
+        self.inventory=list(SKILL_IDS) if not tutorial else [0]
         self.reset_lab()
 
     def reset_lab(self):
@@ -185,8 +185,9 @@ class Arena:
             self.finish_intro()
             self.leave_lab()
         elif cmd=='select' and self.trial_start is None:
-            self.practice_id=arg%len(SKILLS)
-            self.skill_page=self.practice_id//4
+            if arg not in SKILLS:return
+            self.practice_id=arg
+            self.skill_page=SKILL_IDS.index(arg)//4
             self.show_skill_page()
             self.result_text='Thả lỏng tay rồi nhấn T để đo'
             self.gestures=GestureReader(self.controls)
@@ -271,8 +272,8 @@ class Arena:
         n,hits,_=self.summary(i)
         self.label(f'PHÒNG LUYỆN TẬP    ·    Đúng {hits}/{n}',480,13,CYAN,16,320,True,True)
         self.label(SKILLS[i][4],480,41,GOLD,16,338,True,True)
-        for j in range(len(SKILLS)):
-            x,y=14+(j%5)*48,123+(j//5)*45
+        for pos,j in enumerate(SKILL_IDS):
+            x,y=14+(pos%5)*48,123+(pos//5)*45
             c=COLORS[SKILLS[j][1]]
             self.button((x,y,43,41),'',('lab','select',j),c,i==j)
             self.draw_skill_icon(j,V(x+21,y+20),c,34)
@@ -295,10 +296,10 @@ class Arena:
         self.label('Đánh giá cử chỉ',43,18,CYAN,28,bold=True)
         for x,text in zip((45,285,382,466,550,678,802),('Kỹ năng','Lượt','Đúng','Sai','Mất dấu','Dùng nhầm','Bước cuối')):
             self.label(text,x,77,GOLD,16,116)
-        for i,s in enumerate(SKILLS):
+        for pos,(i,s) in enumerate(SKILLS.items()):
             n,h,avg=self.summary(i)
             row=[s[0],n,h,*[sum(r[0]==i and r[2]==k for r in self.trials) for k in ('Sai','Không nhận diện','Kích hoạt nhầm')],f'{avg} ms']
-            for x,v in zip((45,285,382,466,550,678,802),row):self.label(v,x,112+i*31,size=16)
+            for x,v in zip((45,285,382,466,550,678,802),row):self.label(v,x,112+pos*31,size=16)
         self.label(self.result_text,46,608,GOLD,16,386)
         self.button((446,604,211,44),'Xuất CSV',('lab','csv'),GREEN,True)
         self.button((677,604,230,44),'Quay lại',('lab','resume'))

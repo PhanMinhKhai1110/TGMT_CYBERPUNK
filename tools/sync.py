@@ -19,7 +19,7 @@ def overview():
 
 - {len(world.TIMES)} màn sinh tồn kéo dài lần lượt {times} giây.
 - {len(skills.SKILLS)} kỹ năng, {len(world.ROBOT_STATS)} loại robot và {len(balance.ENERGY_ITEMS)} vật phẩm năng lượng.
-- GHOST có {balance.MAX_ENERGY} năng lượng. Sau {balance.REGEN_DELAY} giây ngừng ra chiêu, hồi {balance.REGEN} điểm mỗi giây. Sang màn mới được cộng tối đa {balance.STAGE_BONUS} điểm.
+- GHOST có {balance.MAX_ENERGY} năng lượng. Sau {number(balance.REGEN_DELAY)} giây ngừng ra chiêu, hồi {balance.REGEN} điểm mỗi giây. Sang màn mới được cộng tối đa {balance.STAGE_BONUS} điểm.
 - Môi trường cài đặt dùng {libraries}."""
 
 

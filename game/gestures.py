@@ -23,10 +23,16 @@ POSE_LABELS={'relaxed':'Thả lỏng','fist':'Nắm nhẹ','index':'Ngón trỏ'
              'three':'Ba ngón','l':'Chữ L','pinch':'Chụm ngón',
              'claw':'Móng vuốt','ok':'OK'}
 STEPS=(('fist',),('index',),('v',),('three','↔'),('pinch','↓'),('open','↔'),
-       ('l','pinch'),('pinch','⟳'),('claw','open'),('open','↑'),('open','↓'),
-       ('ok','three','zigzag'),('ok','index','↓'),('ok','l','pinch','open'),
+       ('l','pinch'),('pinch','open'),('claw','open'),('open','↑'),('open','↓'),
+       ('ok','v'),('ok','index','↓'),('ok','l','pinch','open'),
        ('ok','fist','open','fist'))
-MOTION={'↔','↓','↑','⟳','zigzag'}
+MOTION={'↔','↓','↑'}
+# Fixed timing for Black Hole and Thunder Storm only.
+POSE_PAIRS={7,11}
+PAIR_HOLD=.15
+
+def step_window(i,cfg):
+    return 3. if i in POSE_PAIRS else cfg['interval']
 
 
 PRESETS={
@@ -36,6 +42,7 @@ PRESETS={
 }
 
 def budget(i,cfg):
+    if i in POSE_PAIRS:return 5.
     return cfg['timeout']*max(2,len(STEPS[i]))/2
 
 
@@ -163,6 +170,7 @@ class GestureReader:
         self.path=deque(maxlen=360)
         self.units=deque(maxlen=360)
         self.times=deque(maxlen=360)
+        self.expires={}
         self.pending_at=self.started=self.deadline=self.stability=0.
         self.state='Sẵn sàng'
         self.used=False
@@ -185,7 +193,7 @@ class GestureReader:
         self.completed=self.ready
         self.anchor=None
         self.changed=None
-        self.state='Hãy thả lỏng bàn tay' if self.used else 'Giữ để lặp'
+        self.state='Thả lỏng hoặc đổi tư thế' if self.used else 'Giữ để lặp'
         self.ready=None
         self.chain=() if self.used else ('fist',)
 
@@ -201,7 +209,8 @@ class GestureReader:
         return stamp-self.anchor[1]>=self.cfg['rearm']
 
     def candidates(self):
-        return [i for i,steps in enumerate(STEPS) if steps[:len(self.chain)]==self.chain] if self.chain else []
+        if not self.chain:return []
+        return [i for i,end in self.expires.items() if self.last<=end+1e-6]
 
     def _begin_pose(self,pose,now):
         self.rearmed=False
@@ -230,9 +239,9 @@ class GestureReader:
             if now<=self.last:return None
             if now-self.last>cfg['right_gap']:self.reset('Mất dấu tay')
         self.last=now
-        if self.chain and self.chain!=('fist',) and now>self.deadline:
+        if self.chain and self.chain!=('fist',) and now>self.deadline+1e-6:
             # Once a swipe expires, a stationary hand can start a new stroke.
-            stroke=next((i for i in self.candidates() if len(STEPS[i])==2 and STEPS[i][-1] in MOTION),None)
+            stroke=next((i for i in self.expires if len(STEPS[i])==2 and STEPS[i][-1] in MOTION),None)
             self.reset('Hết thời gian chuỗi')
             self.restart_stroke=stroke
             self.used=True
@@ -276,7 +285,7 @@ class GestureReader:
             if pose==self.pose:
                 self.changed=None
                 if self.used:
-                    self.state='Hãy thả lỏng bàn tay'
+                    self.state='Thả lỏng hoặc đổi tư thế'
                     return None
             else:
                 if self.changed is None:self.changed=now
@@ -292,9 +301,14 @@ class GestureReader:
             return None
         self._append_sample(point,now,unit)
         trial=self.chain+(pose,)
-        valid=any(s[:len(trial)]==trial for s in STEPS)
+        # A shared prefix must not extend the other skills' original time limits.
+        pool=self.candidates() if self.chain else range(len(STEPS))
+        matches=[i for i in pool if STEPS[i][:len(trial)]==trial]
+        valid=bool(matches)
         multi=self.chain or any(len(s)>1 and s[0]==pose for s in STEPS)
         hold=cfg['step'] if multi else cfg['hold']
+        if POSE_PAIRS.intersection(matches):
+            hold=PAIR_HOLD if self.chain else min(hold,PAIR_HOLD)
         if self.chain and pose!=self.pose and not valid:hold=max(hold,cfg['transition'])
         self.stability=min(1,(now-self.pending_at)/hold)
         if self.stability<.999 or (len(self.path)<3 and not self.rearmed):return None
@@ -308,7 +322,15 @@ class GestureReader:
             self.pose=pose
             self.ready=None
             self.chain=trial
-            self.deadline=min(now+cfg['interval'],self.started+max(budget(i,cfg) for i in self.candidates()))
+            self.expires={}
+        # With a custom preset, the shared first pose may qualify at different times.
+        if len(self.chain)==1 and self.started==self.pending_at and pose in ('ok','pinch'):
+            matches=[i for i,s in enumerate(STEPS) if s[0]==pose
+                     and now-self.started+1e-6 >= (PAIR_HOLD if i in POSE_PAIRS else cfg['step'])]
+        for i in matches:
+            self.expires.setdefault(i,min(now+step_window(i,cfg),self.started+budget(i,cfg)))
+        if not self.expires:return None
+        self.deadline=max(self.expires.values())
         if self.ready is not None:return self.ready
         self.state=f'Đang chờ bước {len(self.chain)+1}'
         for i in self.candidates():
@@ -336,20 +358,6 @@ class GestureReader:
                 moves+=1
                 anchor=pt
         if moves<3 or max(segments)>.66*sum(segments):return False
-        if kind=='⟳':
-            if len(pts)<8 or math.hypot(x,y)>.62 or min(max(xs)-min(xs),max(ys)-min(ys))<.78:return False
-            cx,cy=(min(xs)+max(xs))/2,(min(ys)+max(ys))/2
-            a=[math.atan2(v-cy,u-cx) for u,v in pts]
-            return abs(sum(math.remainder(b-a0,math.tau) for a0,b in zip(a,a[1:])))>4.95
-        if kind=='zigzag':
-            turns=[]
-            anchor=0
-            for u in xs:
-                if abs(u-anchor)<.32:continue
-                sign=u>anchor
-                if not turns or turns[-1]!=sign:turns.append(sign)
-                anchor=u
-            return len(turns)>=3 and y>.9
         if kind=='↔':
             self.direction=1 if x>0 else -1
             return abs(x)>=1 and max(ys)-min(ys)<.7*abs(x)

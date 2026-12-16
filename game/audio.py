@@ -3,7 +3,7 @@ import logging
 import time
 import pygame as pg
 from game.config import ASSETS
-from game.world import TIMES
+from game.world import TIMES, warning_seconds, CORE_CRITICAL, core_seconds
 from game.gestures import STEPS
 
 VOLUMES=('master','music','skill','items','ui','environment','alerts','gestures')
@@ -61,7 +61,9 @@ class AudioManager:
     def load(self,key):
         if key not in self.cache:
             ext='.ogg' if key.startswith(('music/','environment/')) else '.wav'
-            try:self.cache[key]=pg.mixer.Sound(str(self.root/(key+ext)))
+            try:
+                self.cache[key]=pg.mixer.Sound(str(self.root/(key+ext)))
+                if key=='alerts/expire':self.cache[key].set_volume(.55)
             except (OSError,pg.error) as error:
                 logging.warning('Audio %s: %s',key,error)
                 self.cache[key]=None
@@ -171,10 +173,10 @@ class AudioManager:
         self.view=view
         if not (g.training or g.paused or g.overlay) and g.state in ('play','boss'):
             if g.state=='play':
-                if TIMES[g.stage]-g.elapsed<=10 and 'ten' not in self.warned:
+                if TIMES[g.stage]-g.elapsed<=warning_seconds(g.stage) and 'ten' not in self.warned:
                     self.warned.add('ten')
                     self.play('alerts/ten',important=True)
-                if g.core and g.core[1]<=3 and 'expire' not in self.warned:
+                if g.core and core_seconds(g.core[1])<=CORE_CRITICAL and 'expire' not in self.warned:
                     self.warned.add('expire')
                     self.play('alerts/expire',important=True)
                 if g.p.length()>g.r():self.play('alerts/outside',3.5)

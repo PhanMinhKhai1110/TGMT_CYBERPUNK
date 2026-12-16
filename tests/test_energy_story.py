@@ -38,7 +38,7 @@ class StoryEnergyTests(unittest.TestCase):
 
     def test_all_costs_and_damage(self):
         g=self.game
-        self.assertEqual(ENERGY_COST,(4,7,10,16,14,12,18,24,22,22,28,32,35,30,40))
+        self.assertEqual(ENERGY_COST,(2,2,2,13,11,10,14,16,18,18,20,20,24,26,30))
         g.inventory=list(range(len(SKILLS)))
         for i,(new,old) in enumerate(zip(SKILLS,PREVIOUS_SKILLS)):
             with self.subTest(name=new[0]):
@@ -51,7 +51,7 @@ class StoryEnergyTests(unittest.TestCase):
                 self.assertEqual((g.energy_delay,g.cd[i],g.energy),(.3,0,ENERGY_COST[i]-1))
                 g.energy+=1
                 self.assertTrue(g.cast(i))
-                self.assertEqual((g.energy,g.energy_delay),(0,1))
+                self.assertEqual((g.energy,g.energy_delay),(0,.8))
                 g.energy=100
                 self.assertFalse(g.cast(i))
                 self.assertEqual(g.energy,100)
@@ -61,7 +61,7 @@ class StoryEnergyTests(unittest.TestCase):
         g.inventory=[0,1,6]
         self.assertFalse(g.cast(6))
         self.assertEqual((g.energy,g.cd[6]),(100,0))
-        g.energy=2
+        g.energy=ENERGY_COST[1]-1
         start=time.monotonic()+.01
         with patch('main.time.monotonic',return_value=start):
             for index in range(14):
@@ -100,9 +100,9 @@ class StoryEnergyTests(unittest.TestCase):
         g=self.game
         self.assertTrue(g.cast(0))
         g.update(.75)
-        self.assertEqual(g.energy,96)
-        g.update(.5)
-        self.assertAlmostEqual(g.energy,97.25)
+        self.assertEqual(g.energy,100-ENERGY_COST[0])
+        g.update(.2)
+        self.assertAlmostEqual(g.energy,100-ENERGY_COST[0]+.15*5)
         g.energy_boost=4
         snapshot=(g.energy,g.elapsed,g.energy_boost,g.cd.copy())
         for state in ('story','wheel','choice','loadout','menu','win','lose'):
@@ -117,6 +117,29 @@ class StoryEnergyTests(unittest.TestCase):
         g.update(.5)
         self.assertEqual(g.energy,100)
 
+    def test_regen_frame_rate_and_frozen_delay(self):
+        g=self.game
+        for fps in (30,60,144):
+            with self.subTest(fps=fps):
+                g.energy=10
+                g.energy_delay=.8
+                for frame in range(2*fps):
+                    g.regenerate(1/fps)
+                    self.assertAlmostEqual(g.energy,10+5*max(0,(frame+1)/fps-.8))
+        g.energy_delay=.8
+        g.energy_boost=8
+        for state in ('wheel','story','play'):
+            g.state=state
+            g.paused=state=='play'
+            g.update(1)
+            self.assertEqual((g.energy_delay,g.energy_boost),(.8,8))
+            self.assertAlmostEqual(g.energy,16)
+        g.paused=False
+        g.update(.8)
+        self.assertAlmostEqual(g.energy,16)
+        g.update(.1)
+        self.assertAlmostEqual(g.energy,16.8)
+
     def test_items_and_booster(self):
         g=self.game
         for name,(amount,_) in ENERGY_ITEMS.items():
@@ -127,7 +150,7 @@ class StoryEnergyTests(unittest.TestCase):
             g.update(.01)
             self.assertEqual(len(g.items),1)
             g.energy=0
-            g.energy_delay=1
+            g.energy_delay=.8
             g.update(.01)
             self.assertEqual(g.energy,amount)
             self.assertFalse(g.items)

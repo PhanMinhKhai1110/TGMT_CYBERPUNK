@@ -1,13 +1,24 @@
 """World-space rules, independent of pygame and webcam."""
 import math, random
-TIMES=(60,90,120,150,180)
+TIMES = (30, 45, 60, 75, 90)
+ENEMY_DAMAGE_MULTIPLIER = 0.90
+
+def warning_seconds(stage):
+    return min(10, TIMES[stage] // 6)
+
 # The initial circle is far larger than a 960x550 viewport.
 START_RADII=(1400,1600,1800,2000,2200)
 END_RADII=(260,250,245,240,235)
 RATES=(15,20,25,30,35)
 CAPS=(8,11,14,16,18)
 PROBS=((85,14,1),(75,22,3),(60,33,7),(45,40,15),(30,45,25))
-CORE_LIFE=(20,18,16,14,12)
+CORE_LIFE = (17, 16, 15, 14, 12)
+CORE_WARNING = 5
+CORE_CRITICAL = 3
+
+def core_seconds(remaining):
+    # Avoid showing an extra second from accumulated frame-time rounding.
+    return max(0,math.ceil(remaining-1e-9))
 
 def radius(stage, elapsed):
     # Shrink continuously through the entire Survival timer.
@@ -28,7 +39,7 @@ ROBOT_STATS = {
     '10_Executioner': (96, 22, 61, .65),
 }
 # Velocity, damage, interval. Preserve slow, dodgeable projectiles.
-RANGED = {'06_Laser_Turret': (135, 9, 1.9), '07_Launcher': (105, 14, 2.6)}
+RANGED = {'06_Laser_Turret': (135, 9 * ENEMY_DAMAGE_MULTIPLIER, 1.9), '07_Launcher': (105, 14 * ENEMY_DAMAGE_MULTIPLIER, 2.6)}
 
 
 def pressure(stage, elapsed):
@@ -59,13 +70,18 @@ def camera_origin(player, width=960, height=550):
 def outside(stage,elapsed,position):
     return math.hypot(*position)>radius(stage,elapsed)
 
-def core_position(stage,elapsed,player,rng=random,clear=None):
+def core_position(stage,elapsed,player,rng=random,clear=None,direct=None):
     """Prefer reachable points near the player and within the current safe zone."""
-    r=radius(stage,elapsed)-20
+    # Leave four seconds to reach the pickup before the boundary passes it.
+    r=radius(stage,elapsed+4)-20
+    detour=None
     for _ in range(100):
         a=rng.uniform(0,math.tau); d=rng.uniform(140,420)
         x=player[0]+math.cos(a)*d; y=player[1]+math.sin(a)*d
-        if math.hypot(x,y)<=r and (clear is None or clear((x,y))):return x,y
+        if math.hypot(x,y)<=r and (clear is None or clear((x,y))):
+            if direct is None or direct((x,y)):return x,y
+            if detour is None or d<math.dist(player,detour):detour=(x,y)
+    if detour is not None:return detour
     # Player far outside: use the nearest inward point, not an unreachable random corner.
     a=math.atan2(player[1],player[0]); d=max(0,r-35)
     for step in range(10,-1,-1):
@@ -74,7 +90,7 @@ def core_position(stage,elapsed,player,rng=random,clear=None):
     return 0,0
 
 def core_spawn_time(stage,rng=random):
-    return rng.uniform(.30*TIMES[stage], min(.65*TIMES[stage], TIMES[stage]-CORE_LIFE[stage]))
+    return rng.uniform(.20*TIMES[stage], .40*TIMES[stage])
 
 
 def roll_core_skill(stage, available, rng=random):

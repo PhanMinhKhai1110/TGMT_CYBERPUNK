@@ -77,9 +77,24 @@ class AudioTests(unittest.TestCase):
             g.cfg['critical']=False
             self.assertTrue(theme(g).endswith('_normal'))
             g.cfg['critical']=True
-            g.elapsed=total-10
+            g.elapsed=total-min(10,total//6)-.1
+            g.soundtrack()
+            self.assertNotIn('ten',self.a.warned)
+            g.elapsed+=.1
             for _ in range(5):g.soundtrack()
             self.assertIn('ten',self.a.warned)
+
+    def test_core_warning_once(self):
+        g=self.g
+        g.start_map()
+        g.core=[g.p.copy(),3.01]
+        self.assertAlmostEqual(self.a.cache['alerts/expire'].get_volume(),.55,delta=.01)
+        with patch.object(self.a,'play') as play:
+            for remaining in (3.01,3,2.5,1):
+                g.core[1]=remaining
+                g.soundtrack()
+                calls=[c for c in play.call_args_list if c.args[0]=='alerts/expire']
+                self.assertEqual(len(calls),int(remaining<=3))
 
     def test_real_wheel_and_check(self):
         from tests.test_verification import complete

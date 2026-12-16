@@ -6,7 +6,7 @@ from statistics import mean
 import pygame as pg
 from pygame.math import Vector2 as V
 from game.config import ROOT
-from game.skills import SKILLS, COLORS
+from game.skills import SKILLS, COLORS, ENERGY_COST
 from game.balance import MAX_ENERGY
 from game.gestures import GestureReader, budget
 from game.joystick import offset
@@ -279,7 +279,7 @@ class Arena:
         self.label(SKILLS[i][0],16,260,CYAN,18,239,True)
         for j,text in enumerate(OPTIONS):
             self.button((14,293+35*j,215,31),text,('lab','option',j),CYAN,self.options[j])
-        self.label('Không chờ hồi chiêu',15,402,GREEN,15,214)
+        self.label(f'Trong trận: {ENERGY_COST[i]} NL · Tập miễn phí',15,402,GREEN,15,214)
         self.button((14,432,215,34),'Đặt lại robot',('lab','targets'))
         for j,(name,cmd,arg) in enumerate([('−','count',-1),(f'{self.robot_count} robot','targets',0),('+','count',1)]):
             self.button((14+j*73,474,69,34),name,('lab',cmd,arg))

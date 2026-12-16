@@ -81,6 +81,21 @@ class VerificationTests(unittest.TestCase):
         g.start_map()
         self.samples=Samples(g)
 
+    def test_pair_cost_only_after_final_pose(self):
+        g=self.g
+        g.inventory=list(range(len(SKILLS)))
+        g.spawn=100
+        with patch.object(g,'cast',wraps=g.cast) as cast:
+            for i,first,last,cost in [(7,'pinch','open',16),(11,'ok','v',20)]:
+                g.energy=100
+                cast.reset_mock()
+                for _ in range(6):self.samples.send(first)
+                self.assertEqual(g.energy,100)
+                cast.assert_not_called()
+                for _ in range(12):self.samples.send(last)
+                cast.assert_called_once_with(i,0)
+                self.assertEqual(g.energy,100-cost)
+
     def test_all_effects(self):
         g=self.g
         for i in range(len(SKILLS)):
@@ -198,7 +213,7 @@ class VerificationTests(unittest.TestCase):
             g.start_map()
             g.hp,g.energy,g.boost=67,41,8
             g.cd[0]=.4
-            g.elapsed=48
+            g.elapsed=TIMES[0]*.8
             g.reward(14,'core')
             self.assertEqual(g.inventory,[0,14])
             g.key(pg.K_RETURN)
@@ -216,13 +231,13 @@ class VerificationTests(unittest.TestCase):
             self.assertFalse(g.gestures.chain)
             self.assertIsNone(g.verification)
             self.assertEqual(g.state,'play')
-            self.assertEqual((g.hp,g.energy,g.boost,g.cd[0],g.elapsed),(67,41,8,.4,48))
+            self.assertEqual((g.hp,g.energy,g.boost,g.cd[0],g.elapsed),(67,41,8,.4,TIMES[0]*.8))
             self.assertEqual(g.practice_status(14),'Chưa luyện tập')
             self.assertEqual(g.totalcores,1)
             g.soundtrack()
             self.assertEqual(g.audio.target,'map_01_critical')
             self.assertTrue(g.cast(14))
-            self.assertEqual(g.energy,1)
+            self.assertEqual(g.energy,11)
             self.assertGreater(g.cd[14],0)
 
     def test_settle_skip_and_repeat(self):

@@ -6,10 +6,6 @@ from game.skills import SKILLS
 
 
 def path(action):
-    if action=='⟳':
-        return [(.65*math.sin(i*math.pi/6),.65*(1-math.cos(i*math.pi/6))) for i in range(13)]
-    if action=='zigzag':
-        return [(x,i*.19) for i,x in enumerate((0,.4,.8,.4,0,.4,.8,1.2))]
     dx,dy={'↔':(1,0),'↑':(0,-1),'↓':(0,1)}[action]
     return [(i*.2*dx,i*.2*dy) for i in range(8)]
 
@@ -110,11 +106,38 @@ class NaturalTests(unittest.TestCase):
             t+=.04
         self.assertEqual(hit,5)
 
+    def test_static_pairs_timing_and_rearm(self):
+        from game.gestures import DEFAULTS, budget
+        for i,first,last,noise in [(7,'pinch','open','claw'),(11,'ok','v','three')]:
+            self.assertEqual(STEPS[i],(first,last))
+            self.assertEqual(budget(i,DEFAULTS),5)
+            for step in (.12,.15,.20):
+                r=GestureReader(dict(DEFAULTS,step=step))
+                hits=[]
+                # Keep the hand in frame through a slow transition and two repeats.
+                poses=[first]*5+[noise]*4+['relaxed']*48+[last]*9
+                poses+=[first]*5+[last]*9+['relaxed']*5+[first]*5+[last]*9
+                for j,pose in enumerate(poses):
+                    hit=r.feed(pose,(.5,.5+.002*(j%3)),j*.05)
+                    if j==3:self.assertAlmostEqual(r.expires[i],3.15)
+                    if hit is not None:
+                        hits.append((j,hit))
+                        r.confirm()
+                self.assertEqual(hits,[(60,i),(74,i),(93,i)])
+
+    def test_pair_deadline_and_shared_prefix(self):
+        for first,last in [('pinch','open'),('ok','v')]:
+            r=GestureReader()
+            for j in range(70):
+                pose=first if j<5 else 'relaxed' if j<61 else last
+                self.assertIsNone(r.feed(pose,(.5,.5),j*.05))
+                if j==56:self.assertEqual(r.candidates(),[7 if first=='pinch' else 11])
+
     def test_slow_transition_prefix_and_timeout(self):
         r=GestureReader()
         results=[]
         for j in range(127):
-            pose=('ok' if j<8 else 'v' if j<14 else None if j<18 else
+            pose=('ok' if j<8 else 'three' if j<14 else None if j<18 else
                   'relaxed' if j<40 else 'fist' if j<80 else 'open' if j<122 else 'fist')
             hit=r.feed(pose,(.4,.4),j*.05)
             if hit is not None:
@@ -122,7 +145,7 @@ class NaturalTests(unittest.TestCase):
                 r.confirm()
         self.assertEqual(results,[14])
         r=GestureReader()
-        for j in range(55):r.feed('ok',(.4,.4),j*.05)
+        for j in range(66):r.feed('ok',(.4,.4),j*.05)
         self.assertFalse(r.chain)
 
     def test_hold_disabled_and_rearm(self):
@@ -237,7 +260,7 @@ class ShapePipelineTests(unittest.TestCase):
         for k in range(16):self.assertIsNone(r.feed('index',(0,0),.3+.05*k))
         for k in range(8):self.assertIsNone(r.feed(None,(0,0),1.1+.05*k))
         self.assertEqual(perform(r,1,start=1.6),[1])
-        for i in (3,4,5,7,9,11,12):
+        for i in (3,4,5,9,12):
             r=GestureReader()
             t=0
             for step in STEPS[i]:

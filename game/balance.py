@@ -3,16 +3,16 @@ import random
 
 MAX_ENERGY = 100
 REGEN = 5
-REGEN_DELAY = 1
+REGEN_DELAY = 0.8
 STAGE_BONUS = 20
 BOOST_DURATION = 8
 BOOST_RATE = 3
 COSTS = {
-    'Energy Blast': 4, 'Laser Shot': 7, 'Shock Pulse': 10,
-    'Chain Lightning': 16, 'Gravity Pull': 14, 'Plasma Slash': 12,
-    'System Override': 18, 'Black Hole': 24, 'EMP Overload': 22,
-    'Reflect Shield': 22, 'Time Freeze': 28, 'Thunder Storm': 32,
-    'Orbital Strike': 35, 'AI Corruption': 30, 'Neural Overload': 40,
+    'Energy Blast': 2, 'Laser Shot': 2, 'Shock Pulse': 2,
+    'Chain Lightning': 13, 'Gravity Pull': 11, 'Plasma Slash': 10,
+    'System Override': 14, 'Black Hole': 16, 'EMP Overload': 18,
+    'Reflect Shield': 18, 'Time Freeze': 20, 'Thunder Storm': 20,
+    'Orbital Strike': 24, 'AI Corruption': 26, 'Neural Overload': 30,
 }
 DAMAGE = (.90, .90, .85, .85)
 COOLDOWN = (1.10, 1.10, 1.15, 1.20)

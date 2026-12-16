@@ -16,7 +16,7 @@ Thư mục `assets/audio/music` có 20 bản OGG Vorbis stereo 24 kHz. Trong Sur
 | 04 · Trung tâm dữ liệu AI | Glitch, cụm nốt ngắt | 112 / 141 | 112,5 giây |
 | 05 · Trung tâm năng lượng | Dark techno, trống dồn | 128 / 150 | 135 giây |
 
-[AudioManager](../game/audio.py) lấy mốc 75% từ thời lượng trong game. Mỗi màn có một tín hiệu lúc còn 10 giây. Vòng quay và bài kiểm tra không tăng đồng hồ Survival. Trở lại màn sẽ chọn đúng bản theo tiến độ, bắt đầu lại vòng nhạc nếu kênh cũ đã tắt. Hệ thống không lưu vị trí mẫu âm thanh.
+[AudioManager](../game/audio.py) lấy mốc 75% từ thời lượng trong game. Neural Core phát một lần âm `alerts/expire` ở 55% âm lượng kênh cảnh báo khi còn 3 giây. Mỗi màn có một tín hiệu lúc còn lần lượt 5, 7, 10, 10 và 10 giây. Vòng quay và bài kiểm tra không tăng đồng hồ Survival. Trở lại màn sẽ chọn đúng bản theo tiến độ, bắt đầu lại vòng nhạc nếu kênh cũ đã tắt. Hệ thống không lưu vị trí mẫu âm thanh.
 
 | Tệp OGG | Ngữ cảnh |
 |---|---|

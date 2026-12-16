@@ -11,7 +11,7 @@ from pygame.math import Vector2 as V
 
 from game.arena import TRAINING
 from game.config import ROOT
-from game.gestures import STEPS, MOTION, POSE_LABELS
+from game.gestures import STEPS, MOTION, POSE_LABELS, step_window
 from game.skills import SKILLS, COLORS, ENERGY_COST, RARITY_NAMES
 from game.modern import ease
 
@@ -337,12 +337,12 @@ class Verification:
         self.label(pose,804,329,DIM,15,235,False,True)
         step=len(STEPS[i]) if v.done else len(r.chain) if i in r.candidates() else 0
         self.draw_gesture_steps(i,710,386,c,step)
-        status='Đã xác nhận' if v.done else 'Hãy thả lỏng bàn tay' if self.release_required else r.state
+        status='Đã xác nhận' if v.done else 'Thả lỏng hoặc đổi tư thế' if self.release_required else r.state
         if not live and not v.done:status='Đang tìm tín hiệu'
         self.label(status,804,416,GREEN if v.done else CYAN,15,237,True,True)
         if r.chain and not v.done:
-            remaining=max(0,r.deadline-stamp)
-            self.bar((694,452,151,5),remaining/self.controls['interval'],CYAN)
+            remaining=max(0,r.expires.get(i,stamp)-stamp)
+            self.bar((694,452,151,5),remaining/step_window(i,self.controls),CYAN)
             self.label(f'{remaining:.1f} giây',850,441,DIM,13,75)
         self.label('ĐÃ HOÀN THÀNH LUYỆN TẬP' if v.done else f'{v.streak} / {REQUIRED} liên tiếp    ·    {v.attempts} lượt thử',
                    480,487,GREEN if v.done else CYAN,20,797,True,True)

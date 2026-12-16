@@ -1,28 +1,44 @@
 # Cyberpunk: Rebellion — Cân bằng và hiển thị
 
+## Sinh tồn
+
+| Màn | Thời lượng cũ → mới (giây) | Neural Core xuất hiện (giây) | Tồn tại (giây) | Bo thu (đơn vị/giây) |
+|---|---:|---:|---:|---:|
+| 1 | 60 → 30 | 6–12 | 17 | 38 |
+| 2 | 90 → 45 | 9–18 | 16 | 30 |
+| 3 | 120 → 60 | 12–24 | 15 | 25,92 |
+| 4 | 150 → 75 | 15–30 | 14 | 23,47 |
+| 5 | 180 → 90 | 18–36 | 12 | 21,83 |
+
+Thời gian tồn tại tính từ lúc lõi xuất hiện và kết thúc chậm nhất khi hết giờ màn. Vòng tiến trình, số giây, mũi tên và dấu trên bản đồ nhỏ chuyển từ xanh sang vàng khi còn 5 giây, rồi đỏ khi còn 3 giây. Lõi hết hạn biến mất và không xuất hiện lại trong màn đó.
+
+Tổng cộng 300 giây. Sau 75 giây, GHOST có ba kỹ năng thường và tối đa hai kỹ năng từ lõi để chọn ba chiêu đấu NEXUS. Vòng bo thu liên tục. GHOST di chuyển 220 đơn vị/giây. Lõi ưu tiên đường thẳng thông thoáng và vị trí còn an toàn sau 4 giây.
+
 ## Robot
+
+Sát thương robot nhân 0,90 một lần. Sát thương trực tiếp của NEXUS giữ nguyên.
 
 Chỉ số ở màn 1. Tốc độ tính bằng đơn vị thế giới mỗi giây. Khoảng đánh là thời gian giữa hai lần gây sát thương khi tiếp xúc.
 
 | Robot | Máu | Sát thương tiếp xúc | Tốc độ | Khoảng đánh (giây) |
 |---|---:|---:|---:|---:|
-| Sentinel | 53 → 64 | 14 → 16 | 75 → 83 | 0,8 → 0,64 |
-| Runner | 30 → 34 | 10 → 11 | 100 → 123 | 0,8 → 0,7 |
-| Titan | 76 → 101 | 18 → 20 | 52 → 54 | 0,8 → 0,76 |
-| Scout Drone | 30 → 35 | 10 → 11 | 100 → 118 | 0,8 → 0,69 |
-| Bomber | 53 → 62 | 14 → 18 | 75 → 84 | 0,8 → 0,72 |
-| Laser Turret | 53 → 61 | 14 → 15 | 75 → 78 | 0,8 → 0,72 |
-| Launcher | 76 → 90 | 18 → 20 | 52 → 56 | 0,8 → 0,72 |
-| Phantom | 30 → 36 | 10 → 12 | 100 → 117 | 0,8 → 0,67 |
-| Repair Unit | 53 → 67 | 14 → 15 | 75 → 81 | 0,8 → 0,71 |
-| Executioner | 76 → 96 | 18 → 22 | 52 → 61 | 0,8 → 0,65 |
+| Sentinel | 64 | 16 → 14,4 | 83 | 0,64 |
+| Runner | 34 | 11 → 9,9 | 123 | 0,7 |
+| Titan | 101 | 20 → 18 | 54 | 0,76 |
+| Scout Drone | 35 | 11 → 9,9 | 118 | 0,69 |
+| Bomber | 62 | 18 → 16,2 | 84 | 0,72 |
+| Laser Turret | 61 | 15 → 13,5 | 78 | 0,72 |
+| Launcher | 90 | 20 → 18 | 56 | 0,72 |
+| Phantom | 36 | 12 → 10,8 | 117 | 0,67 |
+| Repair Unit | 67 | 15 → 13,5 | 81 | 0,71 |
+| Executioner | 96 | 22 → 19,8 | 61 | 0,65 |
 
 Máu, sát thương tiếp xúc và tốc độ vẫn tăng theo số màn như trước. Từ màn 2, mỗi màn cộng thêm lần lượt 22%, 15% và 5% chỉ số gốc.
 
 | Robot | Sát thương mỗi viên | Thời gian giữa hai lần bắn (giây) |
 |---|---:|---:|
-| Laser Turret | 8 → 9 | 2,3 → 1,9 |
-| Launcher | 12 → 14 | 3 → 2,6 |
+| Laser Turret | 9 → 8,1 | 1,9 |
+| Launcher | 14 → 12,6 | 2,6 |
 
 Tốc độ đạn giữ nguyên. Bomber, Repair Unit, Phantom và Launcher không có sẵn hành vi tự nổ, sửa chữa, tự né hoặc gây sát thương diện rộng. Bản cập nhật chỉ điều chỉnh các thuộc tính đang có.
 
@@ -40,27 +56,27 @@ Tốc độ đạn giữ nguyên. Bomber, Repair Unit, Phantom và Launcher khô
 
 ## Tín hiệu cuối cùng – Năng lượng và kỹ năng
 
-GHOST khởi đầu với 100 năng lượng. Sau một giây không dùng kỹ năng, GHOST hồi 5 điểm mỗi giây. Di chuyển không tốn năng lượng. Mỗi lần vào màn kế tiếp hoặc trận NEXUS được cộng tối đa 20 điểm. Tạm dừng, hội thoại và vòng quay đều dừng đồng hồ trong trận.
+GHOST khởi đầu với 100 năng lượng. Sau 0,8 giây kể từ lần ra chiêu thành công gần nhất, GHOST hồi liên tục 5 điểm mỗi giây. Thanh năng lượng dùng cả phần lẻ theo thời gian thực của trận đấu. Di chuyển không tốn năng lượng. Mỗi lần vào màn kế tiếp hoặc trận NEXUS được cộng tối đa 20 điểm. Tạm dừng, hội thoại và vòng quay đều dừng đồng hồ trong trận.
 
-Các giá trị cũ dưới đây lấy từ phiên bản ngay trước khi thêm năng lượng. Nguồn cấu hình là [`game/balance.py`](../game/balance.py) và danh mục [`game/skills.py`](../game/skills.py). Không thay đổi chỉ số robot trong lần cập nhật này.
+Các giá trị cũ dưới đây lấy từ phiên bản ngay trước khi thêm năng lượng. Nguồn cấu hình là [`game/balance.py`](../game/balance.py) và danh mục [`game/skills.py`](../game/skills.py). Chi phí trong bảng là số điểm trừ trực tiếp cho mỗi lần dùng thành công trong trận. Không áp dụng thêm hệ số. Luyện tập và hướng dẫn không trừ năng lượng. Sát thương và hồi chiêu giữ nguyên trong lần cập nhật này.
 
 | Kỹ năng | Năng lượng | Sát thương gốc cũ → mới | Thời gian hồi cũ → mới (giây) |
 |---|---:|---:|---:|
-| Energy Blast | 4 | 18 → 16,2 | 0,28 → 0,28 |
-| Laser Shot | 7 | 32 → 28,8 | 0,84 → 0,924 |
-| Shock Pulse | 10 | 25 → 22,5 | 1,4 → 1,54 |
-| Chain Lightning | 16 | 42 → 37,8 | 1,5 → 1,65 |
-| Gravity Pull | 14 | 12 → 10,8 | 3 → 3,3 |
-| Plasma Slash | 12 | 48 → 43,2 | 1,5 → 1,65 |
-| System Override | 18 | 0 → 0 | 3,75 → 4,125 |
-| Black Hole | 24 | 60 → 51 | 4 → 4,6 |
-| EMP Overload | 22 | 55 → 46,75 | 4 → 4,6 |
-| Reflect Shield | 22 | 0 → 0 | 4 → 4,6 |
-| Time Freeze | 28 | 0 → 0 | 4,8 → 5,52 |
-| Thunder Storm | 32 | 95 → 80,75 | 5,1 → 6,12 |
-| Orbital Strike | 35 | 125 → 106,25 | 5,95 → 7,14 |
-| AI Corruption | 30 | 85 → 72,25 | 5,95 → 7,14 |
-| Neural Overload | 40 | 160 → 136 | 6,8 → 8,16 |
+| Energy Blast | 2 | 18 → 16,2 | 0,28 → 0,28 |
+| Laser Shot | 2 | 32 → 28,8 | 0,84 → 0,924 |
+| Shock Pulse | 2 | 25 → 22,5 | 1,4 → 1,54 |
+| Chain Lightning | 13 | 42 → 37,8 | 1,5 → 1,65 |
+| Gravity Pull | 11 | 12 → 10,8 | 3 → 3,3 |
+| Plasma Slash | 10 | 48 → 43,2 | 1,5 → 1,65 |
+| System Override | 14 | 0 → 0 | 3,75 → 4,125 |
+| Black Hole | 16 | 60 → 51 | 4 → 4,6 |
+| EMP Overload | 18 | 55 → 46,75 | 4 → 4,6 |
+| Reflect Shield | 18 | 0 → 0 | 4 → 4,6 |
+| Time Freeze | 20 | 0 → 0 | 4,8 → 5,52 |
+| Thunder Storm | 20 | 95 → 80,75 | 5,1 → 6,12 |
+| Orbital Strike | 24 | 125 → 106,25 | 5,95 → 7,14 |
+| AI Corruption | 26 | 85 → 72,25 | 5,95 → 7,14 |
+| Neural Overload | 30 | 160 → 136 | 6,8 → 8,16 |
 
 Sát thương trong bảng là giá trị cơ bản trước hệ số phòng thủ của NEXUS và vật phẩm tăng sát thương. Energy Shield chỉ là hiệu ứng có sẵn, không được thêm vào danh mục kỹ năng. System Override cần robot địch trong phạm vi 250 đơn vị.
 

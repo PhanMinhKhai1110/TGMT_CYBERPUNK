@@ -19,7 +19,7 @@ from game.verification import SKILL_VERIFICATION, SKILL_RECEIVED, Verification
 from game.balance import MAX_ENERGY, STAGE_BONUS
 from game.story import BRIDGES, ENDINGS
 from game.skills import ENERGY_COST, SKILLS, COLORS, RARITY_NAMES, GestureReader
-from game.world import TIMES, enemy_cap
+from game.world import TIMES, enemy_cap, warning_seconds, CORE_WARNING, CORE_CRITICAL, core_seconds
 from game.modern import halo, quint, spring
 from game.config import CONFIG, DEFAULT, load_settings, write_settings
 from game.modern import Motion, backdrop, clamp, ease, glass, in_out, mix, reveal, rounded_mask, wash
@@ -161,6 +161,10 @@ class Interface(Controls, Arena, Records, Verification):
         self.cfg['camera']=max(0,self.cfg['camera'])
         self.cam_page=self.cfg['camera']//4
         self.hands=self.hand_type(camera,self.cfg['camera'])
+
+    def core_color(self):
+        seconds=core_seconds(self.core[1])
+        return RED if seconds<=CORE_CRITICAL else GOLD if seconds<=CORE_WARNING else CYAN
 
     def soundtrack(self):
         self.audio.update(self)
@@ -824,7 +828,7 @@ class Interface(Controls, Arena, Records, Verification):
                     pg.draw.rect(self.screen,MUTED,(x+50,567,30,21),0,4)
             self.label('B   Đối đầu NEXUS' if boss else 'N   Tiếp tục hành trình',x+136,511,col,22,286,True)
             if boss:
-                lines=['Commander Hunt','Đã mở khóa' if enabled else 'Mở sau màn 2','Chọn 3 kỹ năng để chiến đấu']
+                lines=['Commander Hunt','Đã mở khóa' if enabled else f'Mở sau màn 2 · {sum(TIMES[:2])} giây','Chọn 3 kỹ năng để chiến đấu']
             elif more:
                 n=stage+1
                 lines=[self.themes[n]['name'],f'{TIMES[n]} giây  ·  Giới hạn đầu màn {enemy_cap(n,0)} quái',f'Hồi 20 máu và {STAGE_BONUS} năng lượng']
@@ -960,7 +964,7 @@ class Interface(Controls, Arena, Records, Verification):
         for k in range(1,10):
             x=health_x+round(16.6*k)
             pg.draw.line(self.screen,DARK,(x,50),(x,49+hp_box[3]))
-        charge=self.motion.value('energy',self.menu_t,self.energy,.15,self.energy)
+        charge=self.energy  # Fractional gameplay value already advances with dt.
         shine=1-ease((self.elapsed-self.energy_flash)/.8)
         low=not self.admin_energy and self.energy<20
         self.label('Năng lượng không giới hạn' if (self.training or self.admin_energy) else f'Năng lượng: {math.floor(self.energy+1e-9)} / {MAX_ENERGY}',health_x,64,
@@ -988,7 +992,8 @@ class Interface(Controls, Arena, Records, Verification):
             total=TIMES[self.stage]
             left=math.ceil(total-self.elapsed)
             remaining=total-self.elapsed
-            color=mix(mix(CYAN,GOLD,(20-remaining)/10),RED,(10-remaining)/6)
+            warning=warning_seconds(self.stage)
+            color=mix(mix(CYAN,GOLD,2-remaining/warning),RED,(warning-remaining)/(.6*warning))
             self.label('SINH TỒN',316,19,MUTED,13,87,True)
             self.label(f'MÀN {self.stage+1:02}',578,19,MUTED,13,70,True)
             self.label(f'{left//60:02}:{left%60:02}',480,6,color,min(30,round(28*zoom)),110,True,True)
@@ -998,7 +1003,7 @@ class Interface(Controls, Arena, Records, Verification):
                 note='VÒNG BO THU HẸP   /   TRỞ VỀ VÙNG AN TOÀN'
                 self.arrow(V(),RED,'AN TOÀN')
             if self.core:
-                self.arrow(self.core[0],GOLD,f'LÕI KỸ NĂNG {math.ceil(self.core[1])} GIÂY')
+                self.arrow(self.core[0],self.core_color(),f'LÕI KỸ NĂNG {core_seconds(self.core[1])} GIÂY')
         else:
             self.label(f'NEXUS   /   Pha {self.phase}',312,11,PINK,22,181,True)
             self.label(f'Máu {math.ceil(self.boss_hp)} / {int(self.boss_max)}',507,18,WHITE,16,143)
@@ -1039,7 +1044,7 @@ class Interface(Controls, Arena, Records, Verification):
                 self.screen.blit(self.veil,(x+29-icon//2,603-icon//2),(0,0,icon,covered))
             self.label(f'{j+1}  {name}',x+8,559,MUTED if short else c,min(19,round(16*zoom)),171,True)
             self.draw_gesture_steps(i,x+54,596,c)
-            self.label('Không chờ hồi chiêu' if self.training else 'Năng lượng vô hạn' if self.admin_energy else f'{needed} năng lượng  ·  Hồi {SKILLS[i][2]:g} giây',x+8,628,CYAN if not short else GOLD,13,172)
+            self.label(f'Trong trận: {needed} NL · Tập miễn phí' if self.training else 'Năng lượng vô hạn' if self.admin_energy else f'{needed} năng lượng  ·  Hồi {SKILLS[i][2]:g} giây',x+8,628,CYAN if not short else GOLD,13,172)
             status=f'Còn {math.ceil(remain*100-1e-9)/100:g} giây' if remain else 'Sẵn sàng sử dụng'
             if short and not remain:status=f'Cần {needed} năng lượng'
             self.label(status,x+54,609,GOLD if short else WHITE if remain else GREEN,14,126)

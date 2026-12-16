@@ -5,7 +5,7 @@ import time
 from statistics import median
 import pygame as pg
 from game.config import ROOT, write_settings
-from game.gestures import PRESETS, DEFAULTS, LIMITS, POSE_LABELS, GestureReader
+from game.gestures import PRESETS, DEFAULTS, LIMITS, POSE_LABELS, STEPS, GestureReader
 from game.skills import SKILLS
 from game.joystick import Calibration, STICK, has_room, offset
 
@@ -275,6 +275,9 @@ class Controls:
         if time.monotonic()-stamp>self.controls['right_gap']:shape=raw=None
         ids=r.candidates()
         i=self.practice_id if self.training else ids[0] if ids else self.raw_request
+        if not self.training and len(ids)>1:
+            # Prefer the branch matching the incoming pose over a competing swipe.
+            i=next((n for n in ids if STEPS[n][len(r.chain):len(r.chain)+1]==(raw,)),i)
         x=655
         y=252
         self.panel((x,y,297,239 if self.debug else 127),CYAN)
@@ -286,7 +289,7 @@ class Controls:
             progress=len(r.chain) if i in ids else 0
             if r.used and self.raw_request==i and self.gesture_hint.startswith('Đã dùng'):progress=10
             self.draw_gesture_steps(i,x+21,y+75,CYAN,progress)
-        self.label('Hãy thả lỏng bàn tay' if self.release_required else r.state,x+161,y+60,GOLD,14,126)
+        self.label('Thả lỏng hoặc đổi tư thế' if self.release_required else r.state,x+161,y+60,GOLD,14,126)
         reason=self.gesture_hint
         reason_col=MUTED
         if ids and not r.used and r.state!='Giữ để lặp':
@@ -295,7 +298,7 @@ class Controls:
             reason_col=GOLD if blk else GREEN
         if ids and r.chain!=('fist',):
             blk=self.blocked(i) if len(ids)==1 and i is not None else ''
-            reason=f'Đã xác nhận bước {len(r.chain)} · {blk}' if blk else f'Đã xác nhận bước {len(r.chain)} · còn {max(0,r.deadline-stamp):.1f}s'
+            reason=f'Đã xác nhận bước {len(r.chain)} · {blk}' if blk else f'Đã xác nhận bước {len(r.chain)} · còn {max(0,r.expires.get(i,r.deadline)-stamp):.1f}s'
             reason_col=GOLD if blk else CYAN
         elif reason.startswith(('Sai','Hết','Mất')):
             reason_col=RED

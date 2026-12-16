@@ -36,7 +36,10 @@ Game thêm kỹ năng vào kho ngay khi vòng quay Neural Core dừng hoặc b�
 
 - [Điều chỉnh joystick](docs/screens/joystick.png) tại **Cài đặt → Điều khiển**. Chọn **Hiệu chỉnh tay trái**, giữ yên khoảng 1,3 giây rồi xác nhận. Chấm xanh trong vòng vàng giúp GHOST đứng yên. Di chuyển đến vòng cyan để đạt tốc độ tối đa.
 
-- Mở [Cài đặt → Cử chỉ](docs/screens/natural.png). Chế độ **Thoải mái** cho tối đa 2,5 giây giữa hai bước. Chuyển bước ngay khi biểu tượng sáng xanh. Trong trận, chỉ Energy Blast cho phép giữ để lặp.
+- Mở [Cài đặt → Cử chỉ](docs/screens/natural.png). Chế độ **Thoải mái** mặc định chờ 2,5 giây giữa hai bước, với hai ngoại lệ bên dưới. Chuyển bước ngay khi biểu tượng sáng xanh. Trong trận, chỉ Energy Blast cho phép giữ để lặp.
+- **Black Hole (16 năng lượng)** — Chụm ngón → Xòe tay tự nhiên. Giữ cổ tay tại chỗ để tránh kéo xuống thành Gravity Pull.
+- **Thunder Storm (20 năng lượng)** — OK → Hai ngón chữ V. Chờ OK sáng xanh trước khi chuyển sang chữ V.
+- Hai chiêu này giữ mỗi bước 150 ms, chờ bước tiếp theo tối đa 3 giây, tổng tối đa 5 giây. Thả lỏng hoặc đổi tư thế để làm lại ngay trong khung hình.
 - Chọn **Hiệu chỉnh tay phải** để đo 7 tư thế tay phải tự nhiên (xòe tay, chụm ngón, nắm nhẹ, trỏ, chữ V, móng vuốt, thả lỏng). Có thể chọn **Cả hai tay** để đo thêm tâm joystick. Nhấn **MENU ADMIN** (hoặc **F4**) để chọn bất kỳ màn chơi, đấu trùm NEXUS hoặc lấy kỹ năng tùy thích.
 - Trong hướng dẫn và phòng tập, năng lượng luôn đầy, kỹ năng không có hồi chiêu. Mở **Phòng luyện tập**, chọn biểu tượng kỹ năng, chọn 10 hoặc 20 lượt. Thả tay phải về trung tính rồi nhấn **T** cho từng lượt. **Kết quả → Xuất CSV** lưu trong `reports/`. Nhấn **R** để đặt lại phòng, **Esc** để rời phòng.
 - **F2** bật bảng phản hồi. **F3** bật chẩn đoán chi tiết. **C** chỉ ẩn hình xem trước, camera vẫn nhận cử chỉ.
@@ -60,12 +63,14 @@ Game thêm kỹ năng vào kho ngay khi vòng quay Neural Core dừng hoặc b�
 
 Ở trong vòng bo tới hết giờ để qua màn. Hai màn đầu mở thêm hai kỹ năng phổ thông. Các màn 3–5 giúp bạn chuẩn bị thêm trước khi đấu NEXUS. Hạ NEXUS khi GHOST còn sống để thắng.
 
+Tổng thời gian sinh tồn là 5 phút (300 giây). Ba kỹ năng phổ thông đều tốn 2 năng lượng mỗi lần dùng. Phòng luyện tập và hướng dẫn không trừ năng lượng. Sau hai màn (75 giây), bạn có thể đấu NEXUS. Mỗi màn có một Neural Core xuất hiện ở 20–40% thời lượng. Lõi tồn tại lần lượt 17, 16, 15, 14 và 12 giây. Vòng đếm ngược chuyển vàng khi còn 5 giây, chuyển đỏ và phát một tiếng báo nhẹ khi còn 3 giây. Nhặt trước khi hết giờ vì lõi không xuất hiện lại. Xem [chi phí 15 kỹ năng và sát thương robot](docs/balance.md).
+
 <!-- sync:start -->
 ## Thông số hiện tại
 
-- 5 màn sinh tồn kéo dài lần lượt 60, 90, 120, 150, 180 giây.
+- 5 màn sinh tồn kéo dài lần lượt 30, 45, 60, 75, 90 giây.
 - 15 kỹ năng, 10 loại robot và 4 vật phẩm năng lượng.
-- GHOST có 100 năng lượng. Sau 1 giây ngừng ra chiêu, hồi 5 điểm mỗi giây. Sang màn mới được cộng tối đa 20 điểm.
+- GHOST có 100 năng lượng. Sau 0,8 giây ngừng ra chiêu, hồi 5 điểm mỗi giây. Sang màn mới được cộng tối đa 20 điểm.
 - Môi trường cài đặt dùng `pygame==2.6.1`, `numpy==1.26.4`, `opencv-contrib-python==4.11.0.86`, `mediapipe==0.10.21`.
 <!-- sync:end -->
 

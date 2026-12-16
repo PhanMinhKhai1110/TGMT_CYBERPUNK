@@ -351,6 +351,7 @@ class Game(Interface):
         self.rush_notified=False
         self.stage_reward=None
         self.core=None
+        self.core_duration=CORE_LIFE[self.stage] if not boss else 0
         self.core_done=boss
         self.core_at=float('inf') if self.training else core_spawn_time(self.stage)
         self.cd=[0.]*len(SKILLS)
@@ -419,7 +420,7 @@ class Game(Interface):
         return ROBOT_STATS[model][0]*(1+self.stage*.22)
 
     def contact_damage(self,model):
-        return ROBOT_STATS[model][1]*(1+self.stage*.15)
+        return ROBOT_STATS[model][1]*(1+self.stage*.15)*ENEMY_DAMAGE_MULTIPLIER
 
     def spawn_enemy(self):
         progress=min(1.,self.elapsed/TIMES[self.stage]) if self.state=='play' else .5
@@ -895,12 +896,24 @@ class Game(Interface):
             if not self.rush_notified and self.elapsed>=TIMES[self.stage]*.75:
                 self.rush_notified=True;self.message('Áp lực gia tăng · Còn một phần tư thời gian')
             if outside(self.stage,self.elapsed,self.p) and not self.admin_armor:self.last_damage='Ngoài vòng bo';self.hp-=(2+self.stage)*dt
-            if not self.core_done and any(i not in self.inventory for i in range(3,len(SKILLS))) and self.elapsed>=self.core_at:
-                self.cue('core')
-                self.core=[V(*core_position(self.stage,self.elapsed,self.p,clear=lambda p:self.clear_position(p,28))),CORE_LIFE[self.stage]];self.core_done=True;self.message('LÕI KỸ NĂNG XUẤT HIỆN')
+            stage_left=max(0.,TIMES[self.stage]-self.elapsed)
             if self.core:
-                self.core[1]-=dt
-                if self.core[1]<=0:self.core=None;self.message('Lõi kỹ năng đã biến mất')
+                self.core[1]=min(stage_left,self.core[1]-dt)
+            elif not self.core_done and self.core_at<=self.elapsed<TIMES[self.stage] and any(
+                    i not in self.inventory for i in range(3,len(SKILLS))):
+                self.cue('core')
+                walls=[rect.inflate(28,28) for rect in self.buildings]
+                point=core_position(self.stage,self.elapsed,self.p,
+                                    clear=lambda p:self.clear_position(p,28),
+                                    direct=lambda p:all(not wall.clipline(self.p,p) for wall in walls))
+                # Count only the portion of the spawn frame after the core appeared.
+                age=min(dt,self.elapsed-self.core_at)
+                self.core_duration=min(CORE_LIFE[self.stage],stage_left+age)
+                self.core=[V(point),min(stage_left,self.core_duration-age)]
+                self.core_done=True
+                self.message('LÕI KỸ NĂNG XUẤT HIỆN')
+            if self.core:
+                if core_seconds(self.core[1])==0:self.core=None;self.message('Lõi kỹ năng đã biến mất')
                 elif self.hp>0 and self.p.distance_to(self.core[0])<25:
                     self.core=None
                     self.open_core_wheel()
@@ -1224,14 +1237,20 @@ class Game(Interface):
                 else:pg.draw.rect(self.screen,col,(int(q.x)-5,int(q.y)-5,10,10))
         if self.core and self.visible(self.core[0]):
             p,t=self.core;q=self.screenpos(p);x,y=q;bob=math.sin(self.anim_t*4)*4
-            self.screen.blit(self.glow_surf(28,(255,215,60),95),(round(x)-28,round(y+bob)-28))
-            pg.draw.circle(self.screen,(255,215,60),(round(x),round(y+bob)),23+int(2*math.sin(self.anim_t*6)),2)
-            pg.draw.ellipse(self.screen,GOLD,(x-21,y+18,42,10),2)
-            self.particles(q,GOLD,9,36)
+            color=self.core_color()
+            center=(round(x),round(y+bob))
+            self.screen.blit(self.glow_surf(32,color[:3],95),(center[0]-32,center[1]-32))
+            pg.draw.ellipse(self.screen,color,(x-21,y+23,42,8),2)
+            self.particles(q,color,9,36)
             core_spr=self.item_sprites.get('CORE')
-            if core_spr:self.screen.blit(core_spr,core_spr.get_rect(center=(round(x),round(y+bob))))
-            else:pg.draw.polygon(self.screen,(255,215,60),[(x,y-13),(x+10,y),(x,y+13),(x-10,y)])
-            self.label(f'Lõi kỹ năng · {math.ceil(t)} giây',x,y-52,GOLD,15,196,True,True)
+            if core_spr:self.screen.blit(core_spr,core_spr.get_rect(center=center))
+            else:pg.draw.polygon(self.screen,color,[(x,y-13),(x+10,y),(x,y+13),(x-10,y)])
+            ring=pg.Rect(0,0,56,56)
+            ring.center=center
+            pg.draw.circle(self.screen,DARK,center,28,5)
+            end=math.pi/2+math.tau*min(1,t/self.core_duration)
+            pg.draw.arc(self.screen,color,ring,math.pi/2,end,3)
+            self.label(f'Lõi kỹ năng · {core_seconds(t)} giây',x,y-55,color,15,196,True,True)
         for e in self.enemies:
             if self.visible(e['p']):self.draw_enemy(e)
         if self.state=='boss' and self.visible(self.boss_p,pad=100):
@@ -1396,7 +1415,7 @@ class Game(Interface):
             pg.draw.rect(self.screen,(83,104,125),(corner.x,corner.y,max(1,wall.w*scale),max(1,wall.h*scale)))
         for e in self.enemies:
             q=point(e['p']);pg.draw.circle(self.screen,(255,90,100),q,2)
-        if self.core:pg.draw.circle(self.screen,(255,220,65),point(self.core[0]),4)
+        if self.core:pg.draw.circle(self.screen,self.core_color(),point(self.core[0]),4)
         if self.state=='boss':pg.draw.circle(self.screen,(255,75,100),point(self.boss_p),5)
         pg.draw.circle(self.screen,(230,240,255),c,6,1)
         pg.draw.circle(self.screen,(85,235,255),point(self.p),4);self.screen.set_clip(old)
@@ -1525,12 +1544,7 @@ class Game(Interface):
                 color=(54,230,160) if index<progress else CYAN if index==progress else (130,142,163)
                 if index==progress:pg.draw.rect(self.screen,CYAN,(pos-8,y-18,27,32),1,5)
             if index:self.text('›',pos-13,y-5,(145,164,183))
-            if pose=='zigzag':
-                pg.draw.lines(self.screen,color,False,[(pos,y-10),(pos+10,y-4),(pos,y+2),(pos+10,y+8)],2)
-            elif pose=='⟳':
-                pg.draw.arc(self.screen,color,(pos,y-8,15,15),.7,6,2)
-                pg.draw.polygon(self.screen,color,[(pos+15,y-8),(pos+9,y-8),(pos+15,y-2)])
-            elif pose not in fingers:
+            if pose not in fingers:
                 self.text(pose,pos,y-8,color)
             else:
                 pg.draw.rect(self.screen,color,(pos,y,14,10),border_radius=3)
@@ -1585,10 +1599,10 @@ class Game(Interface):
                 ('04   Còn 270 máu trở xuống   ·   14 viên', 'Đạn ra dồn dập. Dùng Time Freeze hoặc Reflect Shield', 'nếu có. Hạ NEXUS về 0 máu khi Ghost còn sống để thắng.'))
         else:
             rows = (
-                ('01   Điều khiển Ghost', 'Di chuyển bằng WASD hoặc phím mũi tên. Nhấn 1 để', 'dùng Energy Blast tự nhắm mục tiêu gần nhất.', 'Ngừng dùng chiêu 1 giây để hồi 5 năng lượng mỗi giây.'),
-                ('02   Sống sót đến hết giờ', 'Ở trong vòng bo đang thu nhỏ để tránh mất máu.', 'Né robot, nhặt vật phẩm và lấy lõi kỹ năng trước', 'khi lõi biến mất để mở khóa chiêu đặc biệt.'),
+                ('01   Điều khiển Ghost', 'Di chuyển bằng WASD hoặc phím mũi tên. Nhấn 1 để', 'dùng Energy Blast tự nhắm mục tiêu gần nhất.', f"Sau {str(REGEN_DELAY).replace('.', ',')} giây ngừng ra chiêu, hồi {REGEN} điểm mỗi giây."),
+                ('02   Sống sót đến hết giờ', 'Ở trong vòng bo đang thu nhỏ để tránh mất máu.', f'5 màn: {", ".join(map(str,TIMES))} giây.', 'Nhặt vật phẩm và lõi (xuất hiện lúc 20–40% màn).'),
                 ('03   Dùng kỹ năng', 'Nhấn 1–4 theo ô chiêu, Tab đổi nhóm. Với webcam,', 'dùng tay trái di chuyển và tay phải ra chiêu.', 'Xem hình và cử chỉ ở ba mục Chiêu phía trên.'),
-                ('04   Hạ NEXUS để chiến thắng', 'Nhấn N đi tiếp để hồi tối đa 20 máu và 20 năng lượng.', 'Từ cuối màn 2, nhấn B để chọn chiêu đấu NEXUS.', 'Bạn có thể chơi tiếp đến màn 5 để kiếm thêm chiêu.'))
+                ('04   Hạ NEXUS để chiến thắng', 'Nhấn N đi tiếp để hồi tối đa 20 máu và 20 năng lượng.', f'Sau màn 2 ({sum(TIMES[:2])} giây), nhấn B để đấu NEXUS.', 'Bạn có thể chơi tiếp đến màn 5 để kiếm thêm chiêu.'))
         color = pink if boss else cyan
         self.panel((38,130,245,435))
         self.draw_sprite_frame(self.nexus_sprites if boss else self.ghost_sprites,
@@ -1625,7 +1639,7 @@ class Game(Interface):
             self.label(name[3:].replace('_',' '),x+80,y+6,color,17,225,True)
             if name in RANGED:
                 _,damage,delay = RANGED[name]
-                detail = f'Bắn xa · Mất {damage} máu mỗi {delay:g} giây'
+                detail = f'Bắn xa · Mất {damage:g} máu mỗi {delay:g} giây'
             else:
                 detail = ('Cận chiến · Đuổi nhanh','Cận chiến · Tốc độ vừa','Cận chiến · Chậm, nhiều máu')[kind]
             self.label(detail,x+80,y+29,width=348)

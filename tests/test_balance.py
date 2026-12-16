@@ -121,7 +121,7 @@ class BalanceTests(unittest.TestCase):
                 g.enemies[0]['p']=V(19,0)
                 g.hp=100
                 g.update(.01)
-                self.assertAlmostEqual(g.hp,100-damage)
+                self.assertAlmostEqual(g.hp,100-damage*.90)
                 self.assertAlmostEqual(g.enemies[0]['hit'],delay)
         g.enemies.clear()
         g.elapsed=TIMES[0]-.01

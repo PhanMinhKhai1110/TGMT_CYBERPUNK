@@ -56,14 +56,11 @@ class GestureTests(unittest.TestCase):
         down = [(.5, .5+i*.03) for i in range(1,8)]
         side = [(.5+i*.03, .5) for i in range(1,8)]
         up = [(.5, .5-i*.03) for i in range(1,8)]
-        circle = [(.5+.09*math.sin(i*math.tau/12), .41+.09*math.cos(i*math.tau/12))
-                  for i in range(13)]
-        zigzag = [(.5+x, .5+i*.025) for i,x in enumerate((0,.06,.12,.05,-.02,.05,.12,.17))]
         cases = [
             [('fist', still)], [('index', still)], [('v', still)], [('three', side)],
             [('pinch', down)], [('open', side)], [('l', []), ('pinch', [])],
-            [('pinch', circle)], [('claw', []), ('open', [])], [('open', up)],
-            [('open', down)], [('ok', []), ('three', zigzag)],
+            [('pinch', []), ('open', [])], [('claw', []), ('open', [])], [('open', up)],
+            [('open', down)], [('ok', []), ('v', [])],
             [('ok', []), ('index', down)], [('ok', []), ('l', []), ('pinch', []), ('open', [])],
             [('ok', []), ('fist', []), ('open', []), ('fist', [])],
         ]
@@ -93,6 +90,52 @@ class JourneyTests(unittest.TestCase):
         events = [[pg.event.Event(pg.KEYDOWN,key=key)], [pg.event.Event(pg.QUIT)]]
         with patch('pygame.event.get', side_effect=events), patch('pygame.quit'):
             self.game.run()
+
+    def test_core_countdown_and_expiration(self):
+        from game.interface import CYAN, GOLD, RED
+        g=self.game
+        for stage,life in enumerate((17,16,15,14,12)):
+            g.reset()
+            g.stage=stage
+            g.start_map()
+            g.spawn=100
+            g.elapsed=g.core_at-.05
+            g.update(.1)
+            self.assertAlmostEqual(g.core[1],life-.05)
+            self.assertLessEqual(g.p.distance_to(g.core[0]),420.001)
+            self.assertTrue(g.clear_position(g.core[0],28))
+            g.core[0]=V(150,0)
+            for left,color in ((5.01,CYAN),(5,GOLD),(3.01,GOLD),(3,RED)):
+                g.update(g.core[1]-left)
+                self.assertEqual(g.core_color(),color)
+                with patch('pygame.draw.arc',wraps=pg.draw.arc) as arc:
+                    g.draw()
+                    self.assertTrue(any(c.args[1]==color and c.args[2].width==56
+                                        and abs(c.args[4]-c.args[3]-math.tau*left/life)<1e-6
+                                        for c in arc.call_args_list))
+            g.paused=True
+            g.update(1)
+            self.assertAlmostEqual(g.core[1],3)
+            g.paused=False
+            g.p=g.core[0].copy()
+            g.update(3)
+            self.assertIsNone(g.core)
+            g.update(.1)
+            self.assertIsNone(g.core)
+            self.assertTrue(g.core_done)
+            self.assertEqual((g.state,g.totalcores,g.inventory),('play',0,[0]))
+
+    def test_core_capped_at_stage_end(self):
+        g=self.game
+        g.start_map()
+        g.spawn=100
+        g.core_at=TIMES[0]-2
+        g.elapsed=g.core_at
+        g.update(.25)
+        self.assertEqual(g.core_duration,2)
+        self.assertEqual(g.core[1],1.75)
+        g.update(1.75)
+        self.assertIsNone(g.core)
 
     def test_core_pauses_game_and_awards_once(self):
         g = self.game
@@ -146,6 +189,34 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(g.state,'win')
         self.press(pg.K_r)
         self.assertEqual((g.state,g.inventory),('menu',[0]))
+
+    def test_two_cores_and_revives_before_nexus(self):
+        g=self.game
+        g.start_map()
+        for stage in range(2):
+            g.elapsed=g.core_at
+            g.update(.01)
+            self.assertTrue(g.clear_position(g.core[0],28))
+            g.p=g.core[0].copy()
+            g.update(.01)
+            g.wheel_time=2.5
+            g.confirm_core_wheel()
+            complete(g)
+            g.items.append([g.p.copy(),'REVIVE'])
+            g.update(.01)
+            g.elapsed=TIMES[stage]
+            g.update(.01)
+            complete(g)
+            if not stage:
+                self.press(pg.K_n)
+                self.press(pg.K_s)
+        self.press(pg.K_b)
+        for _ in range(3):
+            self.press(pg.K_SPACE)
+            self.press(pg.K_DOWN)
+        self.press(pg.K_RETURN)
+        self.press(pg.K_s)
+        self.assertEqual((g.state,g.totalcores,len(g.inventory),g.revives),('boss',2,5,2))
 
     def test_wall_blocks_player_and_leaves_core_space(self):
         g = self.game
